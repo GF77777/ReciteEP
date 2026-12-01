@@ -7,6 +7,7 @@ import { speak, isSpeechSupported, preloadVoices } from './utils/speech'
 import { fetchWordInfo, pickPhonetic } from './utils/dictionary'
 import { normalizeDeck } from './utils/normalize'
 import { parseFile } from './utils/parser'
+import { exportDeckJson, exportDeckXlsx } from './utils/export'
 import {
   loadDecks, saveDecks, loadLastDeckId, saveLastDeckId,
   loadAutoSpeak, saveAutoSpeak,
@@ -25,6 +26,7 @@ const deckWords = ref([])              // 整个词库的全部单词
 const currentMode = ref(0)
 const currentBatchIndex = ref(0)       // 当前组，0 起
 const batchSizeMap = ref(loadBatchSizes())
+const showExportMenu = ref(false)
 
 // 组号栏拖拽灵敏度：数值越大，同样的鼠标位移滚动越多（建议 1.0 - 2.5）
 const DRAG_SENSITIVITY = 1.5
@@ -262,6 +264,26 @@ const deleteCurrentGroup = () => {
   selectGroup('sample')
 }
 
+const exportCurrentDeck = (format) => {
+  const group = groups.value.find(g => g.id === currentGroupId.value)
+  if (!group) {
+    showStatus('当前没有可导出的词库')
+    showExportMenu.value = false
+    return
+  }
+  try {
+    const deck = { name: group.name, words: group.data.words }
+    const filename = format === 'xlsx'
+      ? exportDeckXlsx(deck)
+      : exportDeckJson(deck)
+    showStatus(`已导出 ${filename}（${deck.words.length} 词）`)
+  } catch (e) {
+    console.error(e)
+    showStatus('导出失败：' + (e.message || '未知错误'))
+  }
+  showExportMenu.value = false
+}
+
 const goNext = () => {
   if (currentIndex.value < words.value.length - 1) {
     currentIndex.value++
@@ -439,6 +461,7 @@ onMounted(() => {
       class="container"
       @touchstart.passive="handleSwipeStart"
       @touchend="handleSwipeEnd"
+      @click="showExportMenu = false"
     >
       <div class="group-selector">
         <button
@@ -450,6 +473,13 @@ onMounted(() => {
           {{ group.name }}
         </button>
         <button class="import-btn" @click="triggerFileInput">导入文件</button>
+        <div class="export-wrapper">
+          <button class="export-btn" @click.stop="showExportMenu = !showExportMenu">导出 ▾</button>
+          <div class="export-menu" v-if="showExportMenu" @click.stop>
+            <button @click="exportCurrentDeck('json')">导出为 JSON</button>
+            <button @click="exportCurrentDeck('xlsx')">导出为 Excel</button>
+          </div>
+        </div>
         <input type="file" ref="fileInput" accept=".json,.csv,.xlsx,.xls" style="display:none" @change="handleFileSelect" />
       </div>
 
@@ -911,6 +941,53 @@ onMounted(() => {
 .group-selector .import-btn:hover {
   background: #45a049;
   border-color: #45a049;
+}
+
+.group-selector .export-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.group-selector .export-btn {
+  background: #2196F3;
+  border-color: #2196F3;
+  color: #fff;
+}
+
+.group-selector .export-btn:hover {
+  background: #1976D2;
+  border-color: #1976D2;
+}
+
+.group-selector .export-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 140px;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  padding: 4px 0;
+  z-index: 50;
+}
+
+.group-selector .export-menu button {
+  display: block;
+  width: 100%;
+  padding: 8px 14px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  border-radius: 0;
+  color: #333;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.group-selector .export-menu button:hover {
+  background: #f0f4ff;
+  border-color: transparent;
 }
 
 /* 组号栏：上下两行，上为每组数量，下为组号滚动条 */

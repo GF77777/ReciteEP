@@ -1,0 +1,51 @@
+// 词库导出：JSON / XLSX
+
+import * as XLSX from 'xlsx'
+
+// 清洗 Windows 非法文件名字符
+const sanitizeFilename = (name) =>
+  String(name || '词库').replace(/[\\/:*?"<>|]/g, '_').slice(0, 60) || '词库'
+
+// 触发浏览器下载
+const downloadBlob = (blob, filename) => {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  // 下一帧释放，避免某些浏览器提前释放导致下载为空
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+// 导出 JSON（完整保留嵌套结构）
+export const exportDeckJson = (deck) => {
+  const filename = `${sanitizeFilename(deck?.name || '词库')}.json`
+  const blob = new Blob([JSON.stringify({ name: deck.name, words: deck.words }, null, 2)], {
+    type: 'application/json;charset=utf-8'
+  })
+  downloadBlob(blob, filename)
+  return filename
+}
+
+// 导出 XLSX：把每个单词展平成一行
+export const exportDeckXlsx = (deck) => {
+  const rows = (deck?.words || []).map((w) => ({
+    word: w.word || '',
+    phonetic: w.phonetic || '',
+    core: w.core || '',
+    usage: w.usage || '',
+    clue: w.clue || '',
+    example_en: w.example?.en || '',
+    example_cn: w.example?.cn || '',
+    cloze: w.example?.cloze || w.word || '',
+    distractors: (w.example?.distractors || []).join(', ')
+  }))
+  const ws = XLSX.utils.json_to_sheet(rows)
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb, ws, 'words')
+  const filename = `${sanitizeFilename(deck?.name || '词库')}.xlsx`
+  XLSX.writeFile(wb, filename)
+  return filename
+}
