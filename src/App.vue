@@ -477,15 +477,7 @@ onMounted(() => {
       @touchend="handleSwipeEnd"
       @click="showExportMenu = false"
     >
-      <!-- 故事模式：覆盖主区 -->
-      <StoryPanel
-        v-if="showStoryInStudy && deckWords.length > 0"
-        :deck-id="currentGroupId"
-        :deck-name="currentGroup?.name || ''"
-        :deck-words="deckWords"
-        @close="showStoryInStudy = false"
-      />
-      <template v-else>
+      <!-- 词库切换栏：常驻，故事模式下也能切换词库 -->
       <div class="group-selector">
         <button
           v-for="group in groups"
@@ -506,6 +498,15 @@ onMounted(() => {
         <input type="file" ref="fileInput" accept=".json,.csv,.xlsx,.xls" style="display:none" @change="handleFileSelect" />
       </div>
 
+      <!-- 故事模式：覆盖主区（但保留词库切换栏） -->
+      <StoryPanel
+        v-if="showStoryInStudy && deckWords.length > 0"
+        :deck-id="currentGroupId"
+        :deck-name="currentGroup?.name || ''"
+        :deck-words="deckWords"
+        @close="showStoryInStudy = false"
+      />
+      <template v-else>
       <!-- 组号栏：每组数量 + 切换组 -->
       <div class="batch-bar" v-if="words.length > 0">
         <div class="batch-size">
