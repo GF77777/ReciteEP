@@ -28,3 +28,6 @@ dist-ssr
 # Tool artifacts
 .trae/
 .screenshots/
+
+# Local word decks (user data, not for repo)
+decks/
