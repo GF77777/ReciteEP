@@ -64,9 +64,19 @@ const normalizeExample = (item, word) => {
   return example
 }
 
+// 从顶层 raw 提取并校验 story 字段
+const extractStory = (raw) => {
+  if (!raw || typeof raw !== 'object') return null
+  const s = raw.story
+  if (!s || typeof s !== 'object') return null
+  if (!Array.isArray(s.lines) || s.lines.length === 0) return null
+  return { style: typeof s.style === 'string' ? s.style : '', lines: s.lines }
+}
+
 export const normalizeDeck = (raw, fallbackName = '未命名词库') => {
   const list = Array.isArray(raw) ? raw : Array.isArray(raw?.words) ? raw.words : []
   const name = pickText(raw, ['name', 'title', '词库名']) || fallbackName
+  const story = extractStory(raw) || null
 
   const words = []
   const seen = new Set()
@@ -118,7 +128,7 @@ export const normalizeDeck = (raw, fallbackName = '未命名词库') => {
   })
 
   return {
-    deck: { name, words },
+    deck: { name, words, story },
     skipped,
     duplicates
   }

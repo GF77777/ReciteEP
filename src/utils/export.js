@@ -1,6 +1,7 @@
 // 词库导出：JSON / XLSX
 
 import * as XLSX from 'xlsx'
+import { loadStory } from './storage'
 
 // 清洗 Windows 非法文件名字符
 const sanitizeFilename = (name) =>
@@ -19,10 +20,19 @@ const downloadBlob = (blob, filename) => {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-// 导出 JSON（完整保留嵌套结构）
+/**
+ * 导出 JSON（完整保留嵌套结构）
+ * @param {object} deck { id?, name, words }
+ */
 export const exportDeckJson = (deck) => {
   const filename = `${sanitizeFilename(deck?.name || '词库')}.json`
-  const blob = new Blob([JSON.stringify({ name: deck.name, words: deck.words }, null, 2)], {
+  // 从 localStorage 读取当前词库的故事，有就带上
+  const story = deck?.id ? loadStory(deck.id) : null
+  const output = { name: deck.name, words: deck.words }
+  if (story && story.lines?.length > 0) {
+    output.story = { style: story.style || '', lines: story.lines }
+  }
+  const blob = new Blob([JSON.stringify(output, null, 2)], {
     type: 'application/json;charset=utf-8'
   })
   downloadBlob(blob, filename)

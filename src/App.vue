@@ -3,7 +3,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import VocabCard from './components/VocabCard.vue'
 import FlashReview from './components/FlashReview.vue'
 import SettingsPage from './components/SettingsPage.vue'
-import StoryPage from './components/StoryPage.vue'
+import StoryPanel from './components/StoryPanel.vue'
 import { speak, isSpeechSupported, preloadVoices } from './utils/speech'
 import { fetchWordInfo, pickPhonetic } from './utils/dictionary'
 import { normalizeDeck } from './utils/normalize'
@@ -16,7 +16,8 @@ import {
   loadFlashBg,
   loadBatchSizes, saveBatchSizes,
   loadSidebarWidth, saveSidebarWidth,
-  loadSpeechAccent
+  loadSpeechAccent,
+  loadStory, saveStory
 } from './utils/storage'
 import vocabulary from './data/vocabulary.json'
 
@@ -96,7 +97,6 @@ const isFlashReview = ref(false)
 const isSidebarOpen = ref(false)
 const speechSupported = isSpeechSupported()
 const view = ref('study')               // 'study' | 'settings'
-const showStoryInStudy = ref(false)      // 学习页主内容是卡片还是故事
 const autoSpeak = ref(loadAutoSpeak())
 const flashAutoSpeak = ref(loadFlashAutoSpeak())
 const flashBg = ref(loadFlashBg())
@@ -275,7 +275,7 @@ const exportCurrentDeck = (format) => {
     return
   }
   try {
-    const deck = { name: group.name, words: group.data.words }
+    const deck = { id: group.id, name: group.name, words: group.data.words }
     const filename = format === 'xlsx'
       ? exportDeckXlsx(deck)
       : exportDeckJson(deck)
@@ -406,6 +406,11 @@ const handleFileSelect = async (event) => {
   }
 
   const savedOk = persistGroups()
+
+  // 如果词库带了 story 字段，存到 stories 里，不让它混进 deck 对象
+  if (deck.story) {
+    saveStory(targetId, deck.story)
+  }
   selectGroup(targetId)
 
   const details = []
@@ -428,7 +433,7 @@ onMounted(() => {
     <button class="menu-toggle" @click="toggleSidebar">☰</button>
     <div class="nav-title">ReciteEP</div>
     <div class="nav-tabs">
-      <button :class="{ active: view === 'study' }" @click="view = 'study'; showStoryInStudy = false">📖 背单词</button>
+      <button :class="{ active: view === 'study' }" @click="view = 'study'">📖 背单词</button>
       <button :class="{ active: view === 'settings' }" @click="view = 'settings'">⚙ 设置</button>
     </div>
   </nav>
@@ -454,11 +459,6 @@ onMounted(() => {
           ⚡ 5分钟快闪复习
         </button>
       </div>
-      <div class="action-item">
-        <button class="story-btn" :class="{ active: showStoryInStudy }" @click="showStoryInStudy = !showStoryInStudy" v-if="deckWords.length > 0">
-          📚 语境故事
-        </button>
-      </div>
       <div class="action-item" v-if="currentGroupId !== 'sample'">
         <button class="delete-btn" @click="deleteCurrentGroup">🗑 删除当前词库</button>
       </div>
@@ -471,14 +471,6 @@ onMounted(() => {
       @touchend="handleSwipeEnd"
       @click="showExportMenu = false"
     >
-      <!-- 故事模式：主区只显示连贯故事流 -->
-      <StoryPage
-        v-if="showStoryInStudy"
-        :deck-id="currentGroupId"
-        :deck-name="currentGroup?.name || ''"
-        :deck-words="deckWords"
-      />
-      <template v-else>
       <div class="group-selector">
         <button
           v-for="group in groups"
@@ -533,11 +525,10 @@ onMounted(() => {
 
       <p class="import-status" v-if="statusMessage">{{ statusMessage }}</p>
 
-      <!-- 手机端快捷操作行：侧栏功能直接可见 -->
+      <!-- 手机端快捷操作行 -->
       <div class="quick-actions" v-if="words.length > 0">
         <button class="shuffle-btn" v-if="words.length > 1" @click="shuffleWords">🔀 打乱</button>
         <button class="flash-btn" @click="startFlashReview">⚡ 快闪</button>
-        <button class="story-btn" :class="{ active: showStoryInStudy }" @click="showStoryInStudy = !showStoryInStudy">📚 故事</button>
         <button class="delete-btn" v-if="currentGroupId !== 'sample'" @click="deleteCurrentGroup">🗑 删除</button>
       </div>
 
@@ -606,7 +597,15 @@ onMounted(() => {
       <button @click="goNext" :disabled="currentIndex === words.length - 1">下一个</button>
     </div>
       </template>
-      </template>
+
+      <!-- 故事区：始终显示，空时只留操作按钮，切换词库自动跟着变 -->
+      <div v-if="deckWords.length > 0">
+        <StoryPanel
+          :deck-id="currentGroupId"
+          :deck-name="currentGroup?.name || ''"
+          :deck-words="deckWords"
+        />
+      </div>
     </div>
   </div>
 
