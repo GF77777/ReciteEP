@@ -97,6 +97,7 @@ const isFlashReview = ref(false)
 const isSidebarOpen = ref(false)
 const speechSupported = isSpeechSupported()
 const view = ref('study')               // 'study' | 'settings'
+const showStoryInStudy = ref(false)      // 主区是卡片还是故事流
 const autoSpeak = ref(loadAutoSpeak())
 const flashAutoSpeak = ref(loadFlashAutoSpeak())
 const flashBg = ref(loadFlashBg())
@@ -433,7 +434,7 @@ onMounted(() => {
     <button class="menu-toggle" @click="toggleSidebar">☰</button>
     <div class="nav-title">ReciteEP</div>
     <div class="nav-tabs">
-      <button :class="{ active: view === 'study' }" @click="view = 'study'">📖 背单词</button>
+      <button :class="{ active: view === 'study' }" @click="view = 'study'; showStoryInStudy = false">📖 背单词</button>
       <button :class="{ active: view === 'settings' }" @click="view = 'settings'">⚙ 设置</button>
     </div>
   </nav>
@@ -459,6 +460,11 @@ onMounted(() => {
           ⚡ 5分钟快闪复习
         </button>
       </div>
+      <div class="action-item">
+        <button class="story-btn" :class="{ active: showStoryInStudy }" @click="showStoryInStudy = !showStoryInStudy" v-if="deckWords.length > 0">
+          📚 故事集
+        </button>
+      </div>
       <div class="action-item" v-if="currentGroupId !== 'sample'">
         <button class="delete-btn" @click="deleteCurrentGroup">🗑 删除当前词库</button>
       </div>
@@ -471,6 +477,15 @@ onMounted(() => {
       @touchend="handleSwipeEnd"
       @click="showExportMenu = false"
     >
+      <!-- 故事模式：覆盖主区 -->
+      <StoryPanel
+        v-if="showStoryInStudy && deckWords.length > 0"
+        :deck-id="currentGroupId"
+        :deck-name="currentGroup?.name || ''"
+        :deck-words="deckWords"
+        @close="showStoryInStudy = false"
+      />
+      <template v-else>
       <div class="group-selector">
         <button
           v-for="group in groups"
@@ -596,16 +611,8 @@ onMounted(() => {
       <button @click="goPrev" :disabled="currentIndex === 0">上一个</button>
       <button @click="goNext" :disabled="currentIndex === words.length - 1">下一个</button>
     </div>
-      </template>
-
-      <!-- 故事区：始终显示，空时只留操作按钮，切换词库自动跟着变 -->
-      <div v-if="deckWords.length > 0">
-        <StoryPanel
-          :deck-id="currentGroupId"
-          :deck-name="currentGroup?.name || ''"
-          :deck-words="deckWords"
-        />
-      </div>
+      </template>   <!-- 内层 template v-else：卡片/例句 -->
+      </template>   <!-- 外层 template v-else：故事模式的 else，正常卡片模式 -->
     </div>
   </div>
 
@@ -890,6 +897,29 @@ onMounted(() => {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(253, 160, 133, 0.4);
 }
+
+.story-btn.active {
+  background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.story-btn {
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.story-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(253,160,133,0.4); }
 
 .story-btn.active {
   background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
