@@ -39,7 +39,7 @@ export const exportDeckJson = (deck) => {
   return filename
 }
 
-// 导出 XLSX：把每个单词展平成一行
+// 导出 XLSX：words sheet（单词表）+ story sheet（故事，有才写）
 export const exportDeckXlsx = (deck) => {
   const rows = (deck?.words || []).map((w) => ({
     word: w.word || '',
@@ -55,6 +55,22 @@ export const exportDeckXlsx = (deck) => {
   const ws = XLSX.utils.json_to_sheet(rows)
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, ws, 'words')
+
+  // 故事 sheet：style 只在第一行写，其余行留空
+  const story = deck?.id ? loadStory(deck.id) : null
+  if (story && story.lines?.length > 0) {
+    const storyRows = story.lines.map((line, i) => ({
+      index: i + 1,
+      style: i === 0 ? (story.style || '') : '',
+      sentence: line.sentence || '',
+      word: line.word || '',
+      pos: line.pos || '',
+      meaning: line.meaning || ''
+    }))
+    const storyWs = XLSX.utils.json_to_sheet(storyRows)
+    XLSX.utils.book_append_sheet(wb, storyWs, 'story')
+  }
+
   const filename = `${sanitizeFilename(deck?.name || '词库')}.xlsx`
   XLSX.writeFile(wb, filename)
   return filename

@@ -280,7 +280,9 @@ const exportCurrentDeck = (format) => {
     const filename = format === 'xlsx'
       ? exportDeckXlsx(deck)
       : exportDeckJson(deck)
-    showStatus(`已导出 ${filename}（${deck.words.length} 词）`)
+    const story = loadStory(group.id)
+    const storyTip = story?.lines?.length ? ` + 故事 ${story.lines.length} 句` : ''
+    showStatus(`已导出 ${filename}（${deck.words.length} 词${storyTip}）`)
   } catch (e) {
     console.error(e)
     showStatus('导出失败：' + (e.message || '未知错误'))
@@ -378,11 +380,12 @@ const handleFileSelect = async (event) => {
   event.target.value = ''
   if (!file) return
 
-  let data, fallbackName
+  let data, fallbackName, incomingStory
   try {
     const result = await parseFile(file)
     data = result.data
     fallbackName = result.name
+    incomingStory = result.story || null
   } catch (err) {
     alert(err.message)
     return
@@ -393,6 +396,11 @@ const handleFileSelect = async (event) => {
     alert('导入失败：没有找到有效单词')
     return
   }
+
+  // JSON 顶层 story 优先，其次 xlsx 的 story sheet
+  const storyPayload = deck.story?.lines?.length ? deck.story : incomingStory
+  // 故事单独存 localStorage，不混进词库对象
+  delete deck.story
 
   // 同名词库直接覆盖，避免重复堆叠
   const existing = groups.value.find(group => group.id !== 'sample' && group.name === deck.name)
@@ -408,15 +416,16 @@ const handleFileSelect = async (event) => {
 
   const savedOk = persistGroups()
 
-  // 如果词库带了 story 字段，存到 stories 里，不让它混进 deck 对象
-  if (deck.story) {
-    saveStory(targetId, deck.story)
+  // 带了故事就更新，没带则保留该词库原有故事
+  if (storyPayload) {
+    saveStory(targetId, storyPayload)
   }
   selectGroup(targetId)
 
   const details = []
   if (skipped) details.push(`跳过 ${skipped} 个无效`)
   if (duplicates) details.push(`去重 ${duplicates} 个`)
+  if (storyPayload?.lines?.length) details.push(`含故事 ${storyPayload.lines.length} 句`)
   const summary = details.length ? `（${details.join('，')}）` : ''
   const storageTip = savedOk ? '' : '；保存到浏览器失败，刷新后会丢失'
   showStatus(`${existing ? '已更新' : '已导入'} ${deck.words.length} 个单词${summary}${storageTip}`)

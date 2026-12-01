@@ -78,17 +78,51 @@ const parseCsv = async (file) => {
   })
 }
 
-// XLSX / XLS：SheetJS 只读第一个 sheet
+// 故事 sheet 名匹配（兼容英文 story / 中文 故事）
+const STORY_SHEET_RE = /story|故事/i
+
+// 从 story sheet 的行里还原故事对象
+const buildStoryFromRows = (rows) => {
+  if (!Array.isArray(rows) || rows.length === 0) return null
+  let style = ''
+  const lines = []
+  rows.forEach((row) => {
+    const sentence = String(row.sentence ?? row.句子 ?? '').trim()
+    const rowStyle = String(row.style ?? row.风格 ?? '').trim()
+    if (!style && rowStyle) style = rowStyle
+    if (!sentence) return
+    lines.push({
+      sentence,
+      word: String(row.word ?? row.单词 ?? '').trim(),
+      pos: String(row.pos ?? row.词性 ?? '').trim(),
+      meaning: String(row.meaning ?? row.释义 ?? '').trim()
+    })
+  })
+  return lines.length > 0 ? { style, lines } : null
+}
+
+// XLSX / XLS：读取单词表 + 可选的故事 sheet
 const parseXlsx = async (file) => {
   const buffer = await readBuffer(file)
   try {
     const workbook = XLSX.read(buffer, { type: 'array' })
-    const sheetName = workbook.SheetNames[0]
-    if (!sheetName) throw new Error('Excel 文件没有工作表')
-    const sheet = workbook.Sheets[sheetName]
+    const names = workbook.SheetNames
+    if (!names || names.length === 0) throw new Error('Excel 文件没有工作表')
+
+    const storyName = names.find(name => STORY_SHEET_RE.test(name)) || null
+    const wordsName = names.find(name => name !== storyName) || names[0]
+
+    const sheet = workbook.Sheets[wordsName]
     const rows = XLSX.utils.sheet_to_json(sheet, { defval: '', raw: false })
     if (!Array.isArray(rows) || rows.length === 0) throw new Error('Excel 文件没有数据行')
-    return rows
+
+    let story = null
+    if (storyName) {
+      const storyRows = XLSX.utils.sheet_to_json(workbook.Sheets[storyName], { defval: '', raw: false })
+      story = buildStoryFromRows(storyRows)
+    }
+
+    return { rows, story }
   } catch (err) {
     if (err && err.message) throw err
     throw new Error('Excel 解析失败，可能是文件已损坏')
@@ -102,12 +136,18 @@ export const parseFile = async (file) => {
   const fallbackName = file.name.replace(/\.(json|csv|xlsx|xls)$/i, '')
 
   let data
+  let story = null
   try {
     switch (ext) {
       case 'json': data = await parseJson(file); break
       case 'csv':  data = await parseCsv(file); break
       case 'xlsx':
-      case 'xls':  data = await parseXlsx(file); break
+      case 'xls': {
+        const result = await parseXlsx(file)
+        data = result.rows
+        story = result.story
+        break
+      }
       default:
         throw new Error(`不支持的文件格式「.${ext}」，请使用 JSON / CSV / XLSX`)
     }
@@ -120,5 +160,5 @@ export const parseFile = async (file) => {
     throw new Error(`${ext.toUpperCase()} 解析失败：${msg}`)
   }
 
-  return { data, name: fallbackName }
+  return { data, name: fallbackName, story }
 }
