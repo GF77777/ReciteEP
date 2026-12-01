@@ -149,3 +149,41 @@ export const saveSidebarWidth = (width) => {
     // 忽略：仅影响下次打开时的侧栏宽度
   }
 }
+
+// 语境故事：按词库 id 存储，每个词库一份连贯故事
+const STORIES_KEY = 'reciteep:stories:v1'
+
+export const loadAllStories = () => {
+  const map = read(STORIES_KEY, {})
+  return map && typeof map === 'object' && !Array.isArray(map) ? map : {}
+}
+
+export const loadStory = (deckId) => {
+  if (!deckId) return null
+  const stories = loadAllStories()
+  return stories[deckId] || null
+}
+
+export const saveStory = (deckId, story) => {
+  if (!deckId) return false
+  try {
+    const all = loadAllStories()
+    all[deckId] = story
+    localStorage.setItem(STORIES_KEY, JSON.stringify(all))
+    return true
+  } catch {
+    return false
+  }
+}
+
+export const deleteStory = (deckId) => {
+  if (!deckId) return false
+  try {
+    const all = loadAllStories()
+    delete all[deckId]
+    localStorage.setItem(STORIES_KEY, JSON.stringify(all))
+    return true
+  } catch {
+    return false
+  }
+}

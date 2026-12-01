@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import VocabCard from './components/VocabCard.vue'
 import FlashReview from './components/FlashReview.vue'
 import SettingsPage from './components/SettingsPage.vue'
+import StoryPage from './components/StoryPage.vue'
 import { speak, isSpeechSupported, preloadVoices } from './utils/speech'
 import { fetchWordInfo, pickPhonetic } from './utils/dictionary'
 import { normalizeDeck } from './utils/normalize'
@@ -88,6 +89,7 @@ const modeTips = {
 }
 
 const currentWord = computed(() => words.value[currentIndex.value] || {})
+const currentGroup = computed(() => groups.value.find(g => g.id === currentGroupId.value))
 const fileInput = ref(null)
 const autoJumpDelay = ref(1)
 const isFlashReview = ref(false)
@@ -426,6 +428,7 @@ onMounted(() => {
     <div class="nav-title">ReciteEP</div>
     <div class="nav-tabs">
       <button :class="{ active: view === 'study' }" @click="view = 'study'">📖 背单词</button>
+      <button :class="{ active: view === 'story' }" @click="view = 'story'">📚 故事</button>
       <button :class="{ active: view === 'settings' }" @click="view = 'settings'">⚙ 设置</button>
     </div>
   </nav>
@@ -590,6 +593,15 @@ onMounted(() => {
     </div>
       </template>
     </div>
+  </div>
+
+  <!-- 故事页 -->
+  <div class="main-layout" v-if="view === 'story'">
+    <StoryPage
+      :deck-id="currentGroupId"
+      :deck-name="currentGroup?.name || ''"
+      :deck-words="deckWords"
+    />
   </div>
 
   <!-- 设置页 -->
