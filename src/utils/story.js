@@ -36,12 +36,13 @@ export function parseStoryText(text) {
 
   const rawLines = text.trim().split(/\r?\n/).filter(l => l.trim())
 
-  // 提取风格行（第一行包含"风格"或"Style"字样）
+  // 提取风格行（第一行包含"风格/Style"等字样）
   let style = ''
   const contentLines = []
+  const STYLE_RE = /^(风格|样式|style)\s*[：:]\s*/i
   for (const line of rawLines) {
-    if (!style && /^[风格style][：:：].*/i.test(line.trim())) {
-      style = line.trim().replace(/^[风格style][：:：]\s*/i, '')
+    if (!style && STYLE_RE.test(line.trim())) {
+      style = line.trim().replace(STYLE_RE, '')
     } else {
       contentLines.push(line.trim())
     }
@@ -67,9 +68,10 @@ export function parseStoryText(text) {
     if (parenMatch) {
       const posMeaning = parenMatch[1].trim()
       // 词性通常是 n. / v. / adj. / adv. / prep. / conj. / pron. / num. / art. / int. / vt. / vi. / aux. 等
-      const posMatch = posMeaning.match(/^(n|v|adj|adv|prep|conj|pron|num|art|int|vt|vi|aux|det|modal)\.?[\u4e00-\u9fa5]*\.?\s*/i)
+      // 词性缩写按长度从长到短匹配，避免 num 被识别成 n
+      const posMatch = posMeaning.match(/^(adj|adv|prep|conj|pron|num|art|int|vt|vi|aux|det|modal|n|v)\.?\s*/i)
       if (posMatch) {
-        pos = posMatch[0].trim().replace(/\.+$/, '') + '.'
+        pos = posMatch[1].toLowerCase() + '.'
         meaning = posMeaning.slice(posMatch[0].length).trim()
       } else {
         // 没匹配到词性，整体当作释义
