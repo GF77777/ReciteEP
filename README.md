@@ -51,6 +51,8 @@ project0515/
 │     ├─ parser.js                # JSON / CSV / XLSX 统一解析
 │     ├─ speech.js                # 浏览器语音合成封装
 │     └─ storage.js               # localStorage 词库存储
+├─ dev/
+│  └─ preview.html                # 开发专用多端同屏预览页（不参与构建）
 ├─ index.html
 ├─ vite.config.js                 # base: '/ReciteEP/'
 └─ package.json
@@ -73,6 +75,16 @@ npm run build
 # 本地预览构建产物
 npm run preview
 ```
+
+### 多端同屏预览（仅开发期）
+
+启动 `npm run dev` 后，额外打开 `http://localhost:5173/dev/preview.html`，即可在一个屏幕里同时看到手机、平板、桌面三种宽度的实时效果，改完 UI 立即三端对比。
+
+- 设备尺寸：手机 390 × 844、平板 834 × 1112、桌面 1440 × 900
+- 按窗口高度自动等比缩放，可横向滚动；工具栏可单独隐藏某端、一键刷新全部
+- 三个实例同源共用 localStorage，导入一次词库三端都能看到
+- 支持 Vite HMR，修改 `.vue` 后各实例同步热更新
+- 文件位于 `dev/` 目录，`vite build` 不会把它打进产物，不影响线上
 
 ## 数据格式
 

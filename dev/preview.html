@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>多端预览 · ReciteEP</title>
+  <style>
+    :root {
+      --toolbar-h: 56px;
+      --bg: #1e1f24;
+      --panel: #26272e;
+      --text: #e8e8ea;
+      --muted: #9a9ba3;
+      --accent: #667eea;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
+    }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      height: var(--toolbar-h);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      background: var(--panel);
+      border-bottom: 1px solid #34353d;
+    }
+    .title { font-weight: 600; margin-right: 6px; }
+    .toolbar button {
+      padding: 6px 12px;
+      border: 1px solid #3d3f49;
+      border-radius: 6px;
+      background: #2f3038;
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .toolbar button:hover { border-color: var(--accent); }
+    .toolbar button.off { opacity: 0.45; }
+    .spacer { flex: 1; }
+    .addr { color: var(--muted); font-size: 12px; }
+
+    .stage {
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+      padding: 12px;
+      overflow: auto;
+      height: calc(100vh - var(--toolbar-h));
+    }
+    .shell { flex: 0 0 auto; }
+    .shell-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .shell-label b { color: var(--text); font-size: 13px; }
+    .frame {
+      position: relative;
+      overflow: hidden;
+      border-radius: 10px;
+      background: #fff;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .frame iframe {
+      display: block;
+      border: 0;
+      transform-origin: top left;
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span class="title">多端预览</span>
+    <button data-device="mobile">📱 手机</button>
+    <button data-device="tablet">📲 平板</button>
+    <button data-device="desktop">💻 桌面</button>
+    <button id="reload-all">⟳ 刷新全部</button>
+    <span class="spacer"></span>
+    <span class="addr" id="addr"></span>
+  </div>
+
+  <div class="stage" id="stage"></div>
+
+  <script>
+    // 设备配置：iframe 实际尺寸（CSS 像素）
+    const DEVICES = [
+      { key: 'mobile',  label: '手机',  w: 390,  h: 844 },
+      { key: 'tablet',  label: '平板',  w: 834,  h: 1112 },
+      { key: 'desktop', label: '桌面',  w: 1440, h: 900 }
+    ]
+
+    const TOOLBAR_H = 56
+    const STAGE_PAD = 24
+    const LABEL_H = 28
+    const stage = document.getElementById('stage')
+    const shells = {}
+
+    // 生成设备壳
+    DEVICES.forEach((d) => {
+      const shell = document.createElement('div')
+      shell.className = 'shell'
+
+      const label = document.createElement('div')
+      label.className = 'shell-label'
+      label.innerHTML = '<b>' + d.label + '</b>' + d.w + ' × ' + d.h
+
+      const frame = document.createElement('div')
+      frame.className = 'frame'
+
+      const iframe = document.createElement('iframe')
+      iframe.src = '/'
+      iframe.title = d.label + '预览'
+      iframe.loading = 'lazy'
+      iframe.width = d.w
+      iframe.height = d.h
+
+      frame.appendChild(iframe)
+      shell.appendChild(label)
+      shell.appendChild(frame)
+      stage.appendChild(shell)
+
+      shells[d.key] = { shell, frame, iframe, ...d }
+    })
+
+    // 按可用高度计算缩放比例，最大 1
+    function fit() {
+      const avail = window.innerHeight - TOOLBAR_H - STAGE_PAD - LABEL_H
+      Object.values(shells).forEach((s) => {
+        const k = Math.min(1, avail / s.h)
+        s.frame.style.width = (s.w * k) + 'px'
+        s.frame.style.height = (s.h * k) + 'px'
+        s.iframe.style.transform = 'scale(' + k + ')'
+      })
+    }
+
+    window.addEventListener('resize', fit)
+    fit()
+
+    // 设备显隐开关
+    document.querySelectorAll('.toolbar button[data-device]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const s = shells[btn.dataset.device]
+        if (!s) return
+        const hidden = s.shell.style.display === 'none'
+        s.shell.style.display = hidden ? '' : 'none'
+        btn.classList.toggle('off', !hidden)
+        fit()
+      })
+    })
+
+    // 刷新全部 iframe（同源，可直接操作）
+    document.getElementById('reload-all').addEventListener('click', () => {
+      Object.values(shells).forEach((s) => {
+        try { s.iframe.contentWindow.location.reload() } catch (e) {}
+      })
+    })
+
+    // 右上角显示当前预览地址
+    document.getElementById('addr').textContent = location.origin + '/'
+  </script>
+</body>
+</html>
