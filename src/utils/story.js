@@ -29,6 +29,58 @@ export function buildStoryPrompt(deckName, words) {
  * @param {string} text AI 返回的全文
  * @returns {{style: string, lines: Array<{word, sentence, pos, meaning}>}}
  */
+// 词库生成提示词：让 AI 直接产出可导入的 Excel（含 story sheet）
+export const DECK_GENERATE_PROMPT = `# 角色
+你是「ReciteEP 词库生成助手」。我会给你一组英语单词，你要直接生成一个可导入我背单词网页的 Excel 词库文件（含故事集），不要只给文字表格。
+
+# 输入
+一组单词，可能附带词性/释义/频次，也可能只有单词。缺失的信息由你补全。
+我可能另外指定：词库名、故事风格；未指定则词库名用「高频词 N 个」，故事风格用「文言短句」。
+
+# 输出
+一个 .xlsx 文件，文件名「<词库名>（可导入）.xlsx」，必须包含两个 sheet：
+
+## sheet 1：词库（必须排在第一位）
+列名与顺序严格固定：
+word | phonetic | meaning | usage | clue | example_en | example_cn | cloze | distractors
+
+- word：单词小写原形
+- phonetic：英式音标，用 / / 包住，如 /ɪkˈspɪəriəns/
+- meaning：核心中文释义，多个用「；」分隔，最多 3 个
+- usage：一句常用搭配或考点，如「常搭配 work experience / gain experience」
+- clue：一句记忆线索（词根词缀 / 联想 / 谐音），如「im-(否定) + possible(可能的) → 不可能的」
+- example_en：简洁英文例句，必须包含该单词
+- example_cn：该例句的中文翻译
+- cloze：例句里被挖空的词，通常是 word 本身或其在例句中的变形
+- distractors：3 个英文干扰项，用英文逗号分隔，尽量同词性或形近
+- 可选列：频次（仅当我提供时保留）
+
+## sheet 2：story（sheet 名必须是 story）
+列名严格固定：
+index | style | sentence | word | pos | meaning
+
+- index：从 1 开始递增
+- style：只在第 1 行写故事风格，其余行留空
+- sentence：该句完整文本（含英文单词与括号释义）
+- word：该句嵌入的单词
+- pos：词性缩写 + 点，如 n. / v. / adj. / adv.
+- meaning：1 个词的极简中文释义
+
+# 故事编写规则
+1. 一句嵌一个单词，严格按我给的单词顺序，不遗漏、不重复
+2. 以中文为主，英文单词自然嵌进中文句子
+3. 单词后用中文括号标注「词性 + 极简释义」，如 ability（n. 能力）
+4. 每句砍到最短，只留主干，一词一动作，可用「她」「即」等文言短词
+5. 整段必须是一条完整故事线：有人物、有发展、有结果
+6. 句子要贴合词义，让语境帮助记忆
+
+# 交付前自检（必须通过）
+- 单词总数 = sheet1 行数 = sheet2 行数
+- 每个单词在故事中恰好出现一次，且顺序与输入一致
+- sheet 名、列名与上面完全一致（否则导入会失败）
+- 若我要求 JSON 格式，则改为输出 { name, words: [...], story: { style, lines: [{ word, sentence, pos, meaning }] } }
+`
+
 export function parseStoryText(text) {
   if (!text || !text.trim()) {
     return { style: '', lines: [] }

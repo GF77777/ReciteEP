@@ -131,5 +131,20 @@
         "distractors": ["argument", "agreement", "amazement"]
       }
     }
-  ]
+  ],
+  "story": {
+    "style": "",
+    "lines": [
+      { "word": "academic", "pos": "adj.", "meaning": "学术的", "sentence": "她志在 academic（adj. 学术的）。" },
+      { "word": "ability", "pos": "n.", "meaning": "能力", "sentence": "却疑己之 ability（n. 能力）。" },
+      { "word": "able", "pos": "adj.", "meaning": "能够的", "sentence": "终 able（adj. 能够的）独对课题。" },
+      { "word": "abstract", "pos": "adj.", "meaning": "抽象的", "sentence": "题目甚 abstract（adj. 抽象的）。" },
+      { "word": "access", "pos": "v.", "meaning": "获取", "sentence": "她难 access（v. 获取）其门径。" },
+      { "word": "accomplish", "pos": "v.", "meaning": "完成", "sentence": "仍 accomplish（v. 完成）初稿。" },
+      { "word": "account", "pos": "v.", "meaning": "解释", "sentence": "细 account（v. 解释）每处论据。" },
+      { "word": "accurate", "pos": "adj.", "meaning": "准确的", "sentence": "务求数据 accurate（adj. 准确的）。" },
+      { "word": "achieve", "pos": "v.", "meaning": "达成", "sentence": "一朝 achieve（v. 达成）答辩。" },
+      { "word": "achievement", "pos": "n.", "meaning": "成就", "sentence": "收获累累 achievement（n. 成就）。" }
+    ]
+  }
 }

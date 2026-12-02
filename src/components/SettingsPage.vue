@@ -7,6 +7,7 @@ import {
   loadSpeechRate, saveSpeechRate,
   loadSpeechAccent, saveSpeechAccent
 } from '../utils/storage'
+import { DECK_GENERATE_PROMPT } from '../utils/story'
 
 const props = defineProps({
   speechSupported: { type: Boolean, default: true }
@@ -112,6 +113,32 @@ const setAccent = (accent) => {
   saveSpeechAccent(accent)
 }
 
+// 复制「AI 生成词库」提示词
+const deckPrompt = DECK_GENERATE_PROMPT
+const copyTip = ref('')
+let copyTimer = null
+
+const copyDeckPrompt = async () => {
+  let ok = false
+  try {
+    await navigator.clipboard.writeText(deckPrompt)
+    ok = true
+  } catch {
+    // 非安全上下文降级
+    const ta = document.createElement('textarea')
+    ta.value = deckPrompt
+    ta.style.position = 'fixed'
+    ta.style.left = '-9999px'
+    document.body.appendChild(ta)
+    ta.select()
+    try { ok = document.execCommand('copy') } catch { ok = false }
+    document.body.removeChild(ta)
+  }
+  copyTip.value = ok ? '✅ 已复制，连同单词列表一起发给 AI 即可' : '❌ 复制失败，请展开下方内容手动全选复制'
+  clearTimeout(copyTimer)
+  copyTimer = setTimeout(() => { copyTip.value = '' }, 4000)
+}
+
 onMounted(() => {
   bgPreview.value = flashBg.value
 })
@@ -196,6 +223,21 @@ onMounted(() => {
           </div>
           <div v-if="bgMessage" class="bg-message">{{ bgMessage }}</div>
         </div>
+      </section>
+      <section class="settings-section">
+        <h2 class="section-title">🤖 AI 生成词库（含故事集）</h2>
+        <div class="setting-row prompt-row">
+          <div class="setting-text">
+            <span class="setting-label">词库生成提示词</span>
+            <span class="setting-desc">把提示词和你的单词列表一起发给 AI，它会直接产出可导入的 Excel：单词表 + 故事集（story sheet）</span>
+          </div>
+          <button class="primary-btn copy-btn" @click="copyDeckPrompt">📋 复制提示词</button>
+        </div>
+        <div v-if="copyTip" class="bg-message">{{ copyTip }}</div>
+        <details class="prompt-details">
+          <summary>查看完整提示词</summary>
+          <pre class="prompt-preview">{{ deckPrompt }}</pre>
+        </details>
       </section>
     </div>
   </div>
@@ -433,5 +475,43 @@ onMounted(() => {
 
 .bg-message:empty {
   display: none;
+}
+
+/* AI 提示词区块 */
+.prompt-row {
+  align-items: center;
+}
+
+.copy-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.prompt-details {
+  margin-top: 12px;
+  border-top: 1px solid #f0f0f0;
+  padding-top: 12px;
+}
+
+.prompt-details summary {
+  font-size: 13px;
+  color: #667eea;
+  cursor: pointer;
+  user-select: none;
+}
+
+.prompt-preview {
+  margin: 10px 0 0;
+  padding: 12px;
+  background: #f8f9fa;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #555;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 320px;
+  overflow-y: auto;
 }
 </style>

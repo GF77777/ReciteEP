@@ -165,6 +165,20 @@ const toggleSidebar = () => {
 
 const loadGroups = () => {
   const sampleDeck = normalizeDeck(vocabulary, '示例词库').deck
+
+  // 内置示例故事：仅在首次打开时写入，用户手动删除后不再回灌
+  const SEED_KEY = 'reciteep:seed:sampleStory:v1'
+  if (sampleDeck.story) {
+    try {
+      if (!localStorage.getItem(SEED_KEY)) {
+        if (!loadStory('sample')) saveStory('sample', sampleDeck.story)
+        localStorage.setItem(SEED_KEY, '1')
+      }
+    } catch {
+      // localStorage 不可用时忽略，不影响示例词库本身
+    }
+  }
+
   const savedGroups = loadDecks().map(deck => ({
     id: deck.id,
     name: deck.name || '导入词库',
