@@ -133,18 +133,18 @@
     }
   ],
   "story": {
-    "style": "",
+    "style": "现代白话 · 求学记",
     "lines": [
-      { "word": "academic", "pos": "adj.", "meaning": "学术的", "sentence": "她志在 academic（adj. 学术的）。" },
-      { "word": "ability", "pos": "n.", "meaning": "能力", "sentence": "却疑己之 ability（n. 能力）。" },
-      { "word": "able", "pos": "adj.", "meaning": "能够的", "sentence": "终 able（adj. 能够的）独对课题。" },
-      { "word": "abstract", "pos": "adj.", "meaning": "抽象的", "sentence": "题目甚 abstract（adj. 抽象的）。" },
-      { "word": "access", "pos": "v.", "meaning": "获取", "sentence": "她难 access（v. 获取）其门径。" },
-      { "word": "accomplish", "pos": "v.", "meaning": "完成", "sentence": "仍 accomplish（v. 完成）初稿。" },
-      { "word": "account", "pos": "v.", "meaning": "解释", "sentence": "细 account（v. 解释）每处论据。" },
-      { "word": "accurate", "pos": "adj.", "meaning": "准确的", "sentence": "务求数据 accurate（adj. 准确的）。" },
-      { "word": "achieve", "pos": "v.", "meaning": "达成", "sentence": "一朝 achieve（v. 达成）答辩。" },
-      { "word": "achievement", "pos": "n.", "meaning": "成就", "sentence": "收获累累 achievement（n. 成就）。" }
+      { "word": "academic", "pos": "adj.", "meaning": "学术的", "sentence": "她一心走 academic（adj. 学术的）的路。" },
+      { "word": "ability", "pos": "n.", "meaning": "能力", "sentence": "起初却怀疑自己的 ability（n. 能力）。" },
+      { "word": "able", "pos": "adj.", "meaning": "能够的", "sentence": "渐渐发现自己 able（adj. 能够的）独当一面。" },
+      { "word": "abstract", "pos": "adj.", "meaning": "抽象的", "sentence": "可课题太 abstract（adj. 抽象的），无从下手。" },
+      { "word": "access", "pos": "v.", "meaning": "获取", "sentence": "一时难以 access（v. 获取）其中的门径。" },
+      { "word": "accomplish", "pos": "v.", "meaning": "完成", "sentence": "她咬牙坚持，终于 accomplish（v. 完成）了初稿。" },
+      { "word": "account", "pos": "v.", "meaning": "解释", "sentence": "逐字逐句 account（v. 解释）每一处论据。" },
+      { "word": "accurate", "pos": "adj.", "meaning": "准确的", "sentence": "又反复核对，务求数据 accurate（adj. 准确的）。" },
+      { "word": "achieve", "pos": "v.", "meaning": "达成", "sentence": "答辩那天，她顺利 achieve（v. 达成）了目标。" },
+      { "word": "achievement", "pos": "n.", "meaning": "成就", "sentence": "这便是她最大的 achievement（n. 成就）。" }
     ]
   }
 }

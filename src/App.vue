@@ -166,12 +166,12 @@ const toggleSidebar = () => {
 const loadGroups = () => {
   const sampleDeck = normalizeDeck(vocabulary, '示例词库').deck
 
-  // 内置示例故事：仅在首次打开时写入，用户手动删除后不再回灌
-  const SEED_KEY = 'reciteep:seed:sampleStory:v1'
+  // 内置示例故事：种子版本升级时强制覆盖写入，让老用户也看到新版
+  const SEED_KEY = 'reciteep:seed:sampleStory:v2'
   if (sampleDeck.story) {
     try {
       if (!localStorage.getItem(SEED_KEY)) {
-        if (!loadStory('sample')) saveStory('sample', sampleDeck.story)
+        saveStory('sample', sampleDeck.story) // 覆盖旧版；删除过示例故事的也会重新获得
         localStorage.setItem(SEED_KEY, '1')
       }
     } catch {
