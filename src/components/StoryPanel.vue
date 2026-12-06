@@ -18,24 +18,62 @@ const importText = ref('')
 const copied = ref(false)
 const importError = ref('')
 
-const reloadStory = () => { story.value = props.deckId ? loadStory(props.deckId) : null }
+// 遮挡背诵模式：英文用下划线掩盖，中文保留并加括号
+const maskMode = ref(false)
+const revealed = ref(new Set()) // 已点击揭示的句子索引
+const toggleMask = () => {
+  maskMode.value = !maskMode.value
+  if (!maskMode.value) revealed.value = new Set()
+}
+const onStoryClick = (e) => {
+  if (!maskMode.value) return
+  const el = e.target.closest('.hw-mask')
+  if (!el) return
+  const idx = Number(el.dataset.idx)
+  if (!Number.isInteger(idx)) return
+  const s = new Set(revealed.value)
+  s.has(idx) ? s.delete(idx) : s.add(idx)
+  revealed.value = s
+}
+
+const reloadStory = () => {
+  story.value = props.deckId ? loadStory(props.deckId) : null
+  revealed.value = new Set()
+}
 reloadStory()
 watch(() => props.deckId, reloadStory)
 
-function renderLine(line) {
+// 词性 + 释义统一包进一对全角括号：（adj. 学术的）
+function buildBadge(pos, meaning) {
+  if (!pos && !meaning) return ''
+  const parts = []
+  if (pos) parts.push(`<span class="hw-pos">${pos}</span>`)
+  if (meaning) parts.push(`<span class="hw-meaning">${meaning}</span>`)
+  return `<span class="hw-badge">（${parts.join(' ')}）</span>`
+}
+
+function renderLine(line, idx) {
   let { sentence, word, pos, meaning } = line
   let html = sentence.replace(/\*\*([^*]+)\*\*/g, '$1')
-  html = html.replace(/[（(][^)）]*[)）]\s*[。.,!?！？]?$/, '')
-  if (word) {
-    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const re = new RegExp(`(${escaped})(?=[^A-Za-z]|$)`, 'gi')
+  html = html.replace(/[（(][^)）]*[)）]/, '') // 去掉第一个括号注释（词性+释义），防止与下方拼的释义重复
+  if (!word) return html
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const re = new RegExp(`(${escaped})(?=[^A-Za-z]|$)`, 'gi')
+  const badge = buildBadge(pos, meaning)
+  const meaningParen = meaning ? `（${meaning}）` : '' // 遮挡时只留中文，词性（英文）一并掩盖
+
+  // 遮挡模式：英文变下划线，中文保留并加括号；点击过的句子揭示答案
+  if (maskMode.value) {
+    const isRevealed = revealed.value.has(idx)
     html = html.replace(re, (match) => {
-      const badge = (pos || meaning)
-        ? `<span class="hw-badge">${pos ? `<span class="hw-pos">${pos}</span>` : ''}${meaning ? `<span class="hw-meaning">${meaning}</span>` : ''}</span>`
-        : ''
-      return `<strong class="hw-word">${match}</strong>${badge}`
+      if (isRevealed) return `<strong class="hw-word">${match}</strong>${badge}`
+      const blank = '_'.repeat(Math.max(4, word.length))
+      return `<span class="hw-mask" data-idx="${idx}" title="点击显示">${blank}</span>${meaningParen}`
     })
+    return html
   }
+
+  html = html.replace(re, (match) => `<strong class="hw-word">${match}</strong>${badge}`)
   return html
 }
 
@@ -98,11 +136,12 @@ const hasStory = computed(() => story.value?.lines?.length > 0)
         <button class="btn-prompt" @click="generatePrompt" :disabled="!deckWords.length">📋 复制提示词</button>
         <button class="btn-import" @click="openImport">📥 导入 AI 返回</button>
         <button v-if="hasStory" class="btn-delete" @click="removeStory" title="删除">🗑</button>
+        <button v-if="hasStory" class="btn-mask" :class="{ on: maskMode }" @click="toggleMask">{{ maskMode ? '👁 显示原文' : '🙈 遮挡背诵' }}</button>
       </div>
     </div>
 
     <!-- 连贯故事流 -->
-    <div v-if="hasStory" class="story-flow">
+    <div v-if="hasStory" class="story-flow" @click="onStoryClick">
       <div class="story-meta">
         <span v-if="story.style" class="style-tag">{{ story.style }}</span>
         <span class="line-count">{{ story.lines.length }} 句 · {{ story.lines.filter(l=>l.word).length }} 词</span>
@@ -111,7 +150,7 @@ const hasStory = computed(() => story.value?.lines?.length > 0)
         v-for="(line, idx) in story.lines"
         :key="idx"
         class="story-sentence"
-        v-html="renderLine(line)"
+        v-html="renderLine(line, idx)"
       ></p>
     </div>
 
@@ -177,78 +216,96 @@ const hasStory = computed(() => story.value?.lines?.length > 0)
 /* 顶部标题栏 */
 .story-header-bar {
   display: flex; flex-direction: column; gap: 10px;
-  padding: 14px 16px; background: #f8f9fa;
-  border-radius: 10px; margin-bottom: 14px; flex-shrink: 0;
+  padding: 14px 16px; background: var(--surface-2);
+  border-radius: var(--r-md); margin-bottom: 14px; flex-shrink: 0;
 }
 .story-title-row {
   display: flex; align-items: center; gap: 8px;
 }
 .story-icon { font-size: 18px; }
-.story-name { font-weight: 600; color: #2c3e50; font-size: 15px; flex: 1; }
+.story-name { font-weight: 600; color: var(--text); font-size: 15px; flex: 1; }
 .close-btn {
-  border: none; background: transparent; color: #666;
-  font-size: 18px; cursor: pointer; padding: 2px 8px; border-radius: 6px;
+  border: none; background: transparent; color: var(--text-2);
+  font-size: 18px; cursor: pointer; padding: 2px 8px; border-radius: var(--r-sm);
   transition: all 0.2s;
 }
-.close-btn:hover { background: #e9ecef; color: #2c3e50; }
+.close-btn:hover { background: var(--border); color: var(--text); }
 .story-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .story-actions button {
-  padding: 8px 14px; border: none; border-radius: 6px;
+  padding: 8px 14px; border: none; border-radius: var(--r-sm);
   font-size: 13px; cursor: pointer; font-weight: 600; transition: all 0.2s;
 }
-.btn-prompt { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
-.btn-prompt:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(102,126,234,0.4); }
+.btn-prompt { background: var(--brand-grad); color: white; }
+.btn-prompt:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(99,102,241,0.4); }
 .btn-prompt:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn-import { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; }
-.btn-import:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(17,153,142,0.4); }
-.btn-delete { background: #fff; color: #c0392b; border: 1px solid #e6b8b7; padding: 8px 10px !important; }
-.btn-delete:hover { background: #fdf2f2; }
+.btn-import { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; }
+.btn-import:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(16,185,129,0.4); }
+.btn-delete { background: var(--surface); color: var(--danger); border: 1px solid #fecaca; padding: 8px 10px !important; }
+.btn-delete:hover { background: #fef2f2; }
+.btn-mask { background: var(--surface); color: var(--text-2); border: 1px solid var(--border); }
+.btn-mask:hover { background: var(--surface-2); color: var(--text); }
+.btn-mask.on { background: var(--brand-grad); color: #fff; border-color: transparent; }
 
 /* 故事流 */
 .story-flow {
   display: flex; flex-direction: column; gap: 12px;
-  padding: 20px; background: #fff;
-  border: 1px solid #e9ecef; border-radius: 12px;
+  padding: 20px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--r-lg);
   flex: 1; min-height: 0; overflow-y: auto;
 }
-.story-meta { display: flex; gap: 8px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #f0f0f0; flex-shrink: 0; }
-.style-tag { background: #fff3cd; color: #856404; padding: 2px 10px; border-radius: 12px; font-size: 12px; }
-.line-count { color: #999; font-size: 12px; margin-left: auto; }
+.story-meta { display: flex; gap: 8px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.style-tag { background: #fef3c7; color: #92400e; padding: 2px 10px; border-radius: 12px; font-size: 12px; }
+.line-count { color: var(--text-3); font-size: 12px; margin-left: auto; }
 .story-sentence {
   margin: 0; font-size: 16px; line-height: 2;
-  color: #2c3e50; letter-spacing: 0.02em;
+  color: var(--text); letter-spacing: 0.02em;
 }
 
 /* 空状态 */
-.story-empty { text-align: center; padding: 60px 20px; color: #666; }
-.story-empty h2 { color: #2c3e50; font-size: 20px; margin: 0 0 12px; }
+.story-empty { text-align: center; padding: 60px 20px; color: var(--text-2); }
+.story-empty h2 { color: var(--text); font-size: 20px; margin: 0 0 12px; }
 .story-empty p { margin: 6px 0; font-size: 14px; }
 .empty-icon { font-size: 48px; margin-bottom: 12px; }
 
 /* 英文单词加粗 + 徽章 */
-.hw-word { font-weight: 800; font-size: 1.05em; color: #2c3e50; background: linear-gradient(180deg, transparent 60%, #fff3cd 60%); padding: 0 2px; border-radius: 2px; }
+.hw-word { font-weight: 800; font-size: 1.05em; color: var(--text); background: linear-gradient(180deg, transparent 60%, #fef3c7 60%); padding: 0 2px; border-radius: 2px; }
 .hw-badge { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; vertical-align: super; margin-left: 2px; white-space: nowrap; }
-.hw-pos { color: #856404; background: #fff3cd; padding: 1px 6px; border-radius: 4px; font-weight: 600; }
-.hw-meaning { color: #fff; background: #667eea; padding: 1px 7px; border-radius: 4px; }
+.hw-pos { color: #92400e; background: #fef3c7; padding: 1px 6px; border-radius: 4px; font-weight: 600; }
+.hw-meaning { color: #fff; background: var(--brand); padding: 1px 7px; border-radius: 4px; }
+
+/* 遮挡模式：下划线填空 */
+.hw-mask {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-weight: 700;
+  color: var(--brand);
+  border-bottom: 2px solid var(--brand);
+  padding: 0 2px;
+  margin: 0 1px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s;
+}
+.hw-mask:hover { background: var(--brand-soft); }
 
 /* 弹窗 */
-.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
-.modal { background: #fff; border-radius: 14px; width: 100%; max-width: 520px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
-.modal-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid #eee; flex-shrink: 0; }
-.modal-header h3 { margin: 0; font-size: 16px; color: #2c3e50; }
-.modal-close { border: none; background: transparent; font-size: 20px; cursor: pointer; color: #999; line-height: 1; padding: 2px 6px; }
-.modal-close:hover { color: #2c3e50; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+.modal { background: var(--surface); border-radius: var(--r-lg); width: 100%; max-width: 520px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: var(--shadow-lg); }
+.modal-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.modal-header h3 { margin: 0; font-size: 16px; color: var(--text); }
+.modal-close { border: none; background: transparent; font-size: 20px; cursor: pointer; color: var(--text-3); line-height: 1; padding: 2px 6px; }
+.modal-close:hover { color: var(--text); }
 .modal-body { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
-.prompt-text { width: 100%; min-height: 280px; max-height: 50vh; padding: 12px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 13px; line-height: 1.6; resize: vertical; background: #f8f9fa; color: #333; box-sizing: border-box; font-family: 'SF Mono', Consolas, monospace; }
-.import-text { width: 100%; min-height: 220px; max-height: 55vh; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; line-height: 1.7; resize: vertical; box-sizing: border-box; }
-.error-msg { color: #c0392b; font-size: 13px; margin: 0; }
-.modal-tip { font-size: 12px; color: #999; margin: 0; }
+.prompt-text { width: 100%; min-height: 280px; max-height: 50vh; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-md); font-size: 13px; line-height: 1.6; resize: vertical; background: var(--surface-2); color: var(--text); box-sizing: border-box; font-family: 'SF Mono', Consolas, monospace; }
+.import-text { width: 100%; min-height: 220px; max-height: 55vh; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-md); font-size: 14px; line-height: 1.7; resize: vertical; box-sizing: border-box; }
+.error-msg { color: var(--danger); font-size: 13px; margin: 0; }
+.modal-tip { font-size: 12px; color: var(--text-3); margin: 0; }
 .modal-actions { display: flex; gap: 10px; justify-content: flex-end; flex-shrink: 0; }
-.btn-primary, .btn-secondary { padding: 10px 20px; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; font-weight: 600; transition: all 0.2s; }
-.btn-primary { background: #2c3e50; color: white; }
-.btn-primary:hover { background: #34495e; }
-.btn-secondary { background: #f0f0f0; color: #666; }
-.btn-secondary:hover { background: #e0e0e0; }
+.btn-primary, .btn-secondary { padding: 10px 20px; border: none; border-radius: var(--r-md); font-size: 14px; cursor: pointer; font-weight: 600; transition: all 0.2s; }
+.btn-primary { background: var(--brand-grad); color: white; box-shadow: var(--shadow-sm); }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.btn-secondary { background: var(--border); color: var(--text-2); }
+.btn-secondary:hover { background: #cbd5e1; }
 
 /* 窄屏适配 */
 @media (max-width: 767px) {

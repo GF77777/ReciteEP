@@ -271,7 +271,7 @@ onUnmounted(() => {
   /* 手机浏览器用动态视口高度，避免 100vh 大于可见区域导致底部按钮被裁切 */
   height: 100vh;
   height: 100dvh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--brand-grad);
   color: white;
   padding: var(--fw-pad);
   padding-bottom: calc(var(--fw-pad) + env(safe-area-inset-bottom));
@@ -326,7 +326,7 @@ onUnmounted(() => {
   opacity: 0.8;
   background: rgba(255, 255, 255, 0.15);
   padding: 4px 10px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
 }
 
 .phase-info {
@@ -400,7 +400,7 @@ onUnmounted(() => {
 .reveal-card {
   background: rgba(255, 255, 255, 0.15);
   border: 2px dashed rgba(255, 255, 255, 0.5);
-  border-radius: 16px;
+  border-radius: var(--r-xl);
   padding: var(--fw-reveal-y) var(--fw-reveal-x);
   cursor: pointer;
   transition: all 0.2s ease;
@@ -417,9 +417,10 @@ onUnmounted(() => {
 }
 
 .meaning-card {
-  background: white;
-  color: #2c3e50;
-  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-lg);
   padding: 20px 28px;
   max-width: 400px;
   text-align: center;
@@ -469,7 +470,7 @@ onUnmounted(() => {
 }
 
 .stat-value.round {
-  color: #ffd93d;
+  color: #fbbf24;
 }
 
 .stat-label {
@@ -480,7 +481,7 @@ onUnmounted(() => {
 
 .unlearned-section {
   background: rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
+  border-radius: var(--r-xl);
   padding: 20px;
   width: 100%;
   max-width: 500px;
@@ -505,7 +506,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 12px;
   background: rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding: 10px 15px;
 }
 
@@ -564,7 +565,7 @@ onUnmounted(() => {
   min-width: 0;
   padding: var(--fw-btn-pad-y) 6px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   font-size: var(--fw-btn-font);
   white-space: nowrap;
   cursor: pointer;
@@ -572,13 +573,13 @@ onUnmounted(() => {
 }
 
 .btn-next {
-  background: #4CAF50;
+  background: var(--success);
   color: white;
   font-weight: 600;
 }
 
 .btn-next:hover {
-  background: #45a049;
+  background: #059669;
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
@@ -593,13 +594,13 @@ onUnmounted(() => {
 }
 
 .btn-finish {
-  background: #ff9800;
+  background: var(--accent-story);
   color: white;
   font-weight: 600;
 }
 
 .btn-finish:hover {
-  background: #f57c00;
+  background: #d97706;
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }

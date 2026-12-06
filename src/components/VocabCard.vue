@@ -236,11 +236,12 @@ const resetQuiz = () => {
 
 <style scoped>
 .vocab-card {
-  background: #fff;
-  border-radius: 12px;
+  background: var(--surface);
+  border-radius: var(--r-lg);
   padding: var(--card-pad-y, 14px) var(--card-pad-x, 18px);
   margin-bottom: var(--card-gap, 8px);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
 }
 
 .vocab-card.clickable {
@@ -249,19 +250,19 @@ const resetQuiz = () => {
 }
 
 .vocab-card.clickable:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-md);
   transform: translateY(-2px);
 }
 
 .card-label {
   font-size: var(--label-size, 12px);
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 3px;
   font-weight: 500;
 }
 
 .card-content {
-  color: #333;
+  color: var(--text);
   font-size: var(--text-size, 15px);
   line-height: var(--text-lh, 1.45);
 }
@@ -269,26 +270,26 @@ const resetQuiz = () => {
 .example-item {
   cursor: pointer;
   padding: 2px 0;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   transition: all 0.2s ease;
 }
 
 .example-item:hover {
-  background: #f8f8f8;
+  background: var(--surface-2);
 }
 
 .example-en {
-  color: #333;
+  color: var(--text);
   margin-bottom: 2px;
 }
 
 .example-cn {
-  color: #666;
+  color: var(--text-2);
   font-size: calc(var(--text-size, 15px) * 0.92);
 }
 
 .hint {
-  color: #bbb;
+  color: var(--text-3);
   font-size: 14px;
   font-style: italic;
 }
@@ -300,16 +301,16 @@ const resetQuiz = () => {
 .cloze-item {
   cursor: pointer;
   padding: 4px 0;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   transition: all 0.2s ease;
 }
 
 .cloze-item:hover {
-  background: #f8f8f8;
+  background: var(--surface-2);
 }
 
 .example-en.cloze {
-  color: #333;
+  color: var(--text);
   margin-bottom: 12px;
   font-weight: 500;
 }
@@ -321,23 +322,24 @@ const resetQuiz = () => {
 .user-input {
   width: 100%;
   padding: 10px 14px;
-  border: 2px solid #e0e0e0;
-  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
   font-size: 16px;
   font-family: inherit;
-  background: #fafafa;
+  background: var(--surface-2);
   transition: all 0.2s ease;
   box-sizing: border-box;
 }
 
 .user-input:focus {
   outline: none;
-  border-color: #2c3e50;
-  background: #fff;
+  border-color: var(--brand);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--brand-soft);
 }
 
 .user-input::placeholder {
-  color: #ccc;
+  color: var(--text-3);
 }
 
 .quiz-container {
@@ -353,36 +355,38 @@ const resetQuiz = () => {
 
 .quiz-option {
   padding: 12px 16px;
-  border: 2px solid #e0e0e0;
-  border-radius: 8px;
-  background: #fff;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
   font-size: 16px;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
   text-align: left;
+  color: var(--text);
 }
 
 .quiz-option:hover:not(:disabled) {
-  border-color: #2c3e50;
-  background: #f8f9fa;
+  border-color: var(--brand);
+  background: var(--brand-soft);
 }
 
 .quiz-option.selected {
-  border-color: #2c3e50;
-  background: #e8f4f8;
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand);
 }
 
 .quiz-option.correct {
-  border-color: #27ae60;
-  background: #d4edda;
-  color: #155724;
+  border-color: var(--success);
+  background: #d1fae5;
+  color: #065f46;
 }
 
 .quiz-option.wrong {
-  border-color: #e74c3c;
-  background: #f8d7da;
-  color: #721c24;
+  border-color: var(--danger);
+  background: #fee2e2;
+  color: #991b1b;
 }
 
 .quiz-option:disabled {
@@ -394,9 +398,9 @@ const resetQuiz = () => {
   align-items: center;
   gap: 8px;
   padding: 12px 16px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   margin-top: 12px;
-  background: #f8f9fa;
+  background: var(--surface-2);
 }
 
 .result-icon {
@@ -405,7 +409,7 @@ const resetQuiz = () => {
 
 .result-text {
   font-weight: 500;
-  color: #333;
+  color: var(--text);
 }
 
 .quiz-actions {
@@ -414,10 +418,10 @@ const resetQuiz = () => {
 
 .retry-btn {
   padding: 10px 20px;
-  border: 2px solid #2c3e50;
-  border-radius: 8px;
-  background: #fff;
-  color: #2c3e50;
+  border: 1.5px solid var(--brand);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--brand);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -425,7 +429,7 @@ const resetQuiz = () => {
 }
 
 .retry-btn:hover {
-  background: #2c3e50;
+  background: var(--brand);
   color: #fff;
 }
 </style>

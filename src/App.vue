@@ -494,31 +494,47 @@ onMounted(() => {
     </div>
     <!-- 侧栏宽度拖拽手柄（≥768px 显示） -->
     <div class="sidebar-resizer" @pointerdown.prevent="startResize" title="拖动调整侧栏宽度"></div>
+    <!-- 外层全宽负责滚动（滚动条贴最右），内层 container 负责居中卡片 -->
     <div
-      class="container"
+      class="content-scroll"
       @touchstart.passive="handleSwipeStart"
       @touchend="handleSwipeEnd"
       @click="showExportMenu = false"
     >
+      <div class="container">
       <!-- 词库切换栏：常驻，故事模式下也能切换词库 -->
       <div class="group-selector">
-        <button
-          v-for="group in groups"
-          :key="group.id"
-          :class="{ active: currentGroupId === group.id }"
-          @click="selectGroup(group.id)"
+        <!-- 上排：词库，可横向滑动，多出隐藏 -->
+        <div
+          class="group-tabs"
+          @mousedown="handleDragStart"
+          @mousemove="handleDragMove"
+          @mouseup="handleDragEnd"
+          @mouseleave="handleDragEnd"
         >
-          {{ group.name }}
-        </button>
-        <button class="import-btn" @click="triggerFileInput">导入文件</button>
-        <div class="export-wrapper">
-          <button class="export-btn" @click.stop="showExportMenu = !showExportMenu">导出 ▾</button>
-          <div class="export-menu" v-if="showExportMenu" @click.stop>
-            <button @click="exportCurrentDeck('json')">导出为 JSON</button>
-            <button @click="exportCurrentDeck('xlsx')">导出为 Excel</button>
+          <div class="group-tabs-inner">
+            <button
+              v-for="group in groups"
+              :key="group.id"
+              :class="{ active: currentGroupId === group.id }"
+              @click="selectGroup(group.id)"
+            >
+              {{ group.name }}
+            </button>
           </div>
         </div>
-        <input type="file" ref="fileInput" accept=".json,.csv,.xlsx,.xls" style="display:none" @change="handleFileSelect" />
+        <!-- 下排：导入 / 导出 -->
+        <div class="group-actions">
+          <button class="import-btn" @click="triggerFileInput">导入文件</button>
+          <div class="export-wrapper">
+            <button class="export-btn" @click.stop="showExportMenu = !showExportMenu">导出 ▾</button>
+            <div class="export-menu" v-if="showExportMenu" @click.stop>
+              <button @click="exportCurrentDeck('json')">导出为 JSON</button>
+              <button @click="exportCurrentDeck('xlsx')">导出为 Excel</button>
+            </div>
+          </div>
+          <input type="file" ref="fileInput" accept=".json,.csv,.xlsx,.xls" style="display:none" @change="handleFileSelect" />
+        </div>
       </div>
 
       <!-- 故事模式：覆盖主区（但保留词库切换栏） -->
@@ -637,8 +653,9 @@ onMounted(() => {
     </div>
       </template>   <!-- 内层 template v-else：卡片/例句 -->
       </template>   <!-- 外层 template v-else：故事模式的 else，正常卡片模式 -->
-    </div>
-  </div>
+      </div>   <!-- close .container -->
+    </div>     <!-- close .content-scroll -->
+  </div>       <!-- close .main-layout -->
 
   <!-- 设置页 -->
   <SettingsPage
@@ -683,8 +700,8 @@ onMounted(() => {
 .sidebar {
   width: var(--sidebar-w, 260px);
   padding: 20px 16px;
-  background: #f8f9fa;
-  border-right: 1px solid #e9ecef;
+  background: var(--surface-2);
+  border-right: 1px solid var(--border);
   flex-shrink: 0;
   overflow-y: auto;
 }
@@ -704,13 +721,13 @@ onMounted(() => {
   top: 0;
   bottom: 0;
   width: 2px;
-  background: #e9ecef;
+  background: var(--border);
   transition: background 0.15s ease;
 }
 
 .sidebar-resizer:hover::after,
 .sidebar-resizer:active::after {
-  background: #2c3e50;
+  background: var(--brand);
 }
 
 :global(body.col-resizing),
@@ -725,8 +742,8 @@ onMounted(() => {
   height: 40px;
   padding: 0;
   border: none;
-  border-radius: 10px;
-  background: #f8f9fa;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
   font-size: 20px;
   cursor: pointer;
   touch-action: manipulation;
@@ -836,7 +853,7 @@ onMounted(() => {
 }
 
 .sidebar h3 {
-  color: #2c3e50;
+  color: var(--text);
   margin: 0 0 8px;
   font-size: 14px;
   font-weight: 600;
@@ -848,24 +865,25 @@ onMounted(() => {
   gap: 12px;
   padding: 8px 10px;
   margin: 4px 0;
-  color: #666;
+  color: var(--text-2);
   font-size: 13px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   transition: all 0.2s ease;
 }
 
 .instruction-item.active {
-  background: #2c3e50;
+  background: var(--brand-grad);
   color: #fff;
+  box-shadow: var(--shadow-md);
 }
 
 .shuffle-btn {
   width: 100%;
   padding: 12px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--brand-grad);
   color: white;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   font-size: 14px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -877,16 +895,16 @@ onMounted(() => {
 
 .shuffle-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
 }
 
 .flash-btn {
   width: 100%;
   padding: 12px;
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  background: var(--flash-grad);
   color: white;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   font-size: 14px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -898,16 +916,16 @@ onMounted(() => {
 
 .flash-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(245, 87, 108, 0.4);
+  box-shadow: 0 4px 12px rgba(236, 72, 153, 0.4);
 }
 
 .story-btn {
   width: 100%;
   padding: 12px;
-  background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+  background: var(--story-grad);
   color: white;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   font-size: 14px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -919,51 +937,28 @@ onMounted(() => {
 
 .story-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(253, 160, 133, 0.4);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
 }
 
 .story-btn.active {
-  background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
-  box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
-}
-
-.story-btn {
-  width: 100%;
-  padding: 12px;
-  background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.story-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(253,160,133,0.4); }
-
-.story-btn.active {
-  background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
-  box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 .delete-btn {
   width: 100%;
   padding: 12px;
-  background: #fff;
-  color: #c0392b;
-  border: 1px solid #e6b8b7;
-  border-radius: 8px;
+  background: var(--surface);
+  color: var(--danger);
+  border: 1px solid #fecaca;
+  border-radius: var(--r-md);
   font-size: 14px;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .delete-btn:hover {
-  background: #fdf2f2;
+  background: #fef2f2;
 }
 
 .shuffle-btn:active {
@@ -972,7 +967,7 @@ onMounted(() => {
 
 .instruction-item.active .mode-number {
   background: #fff;
-  color: #2c3e50;
+  color: var(--brand);
 }
 
 .mode-number {
@@ -981,63 +976,105 @@ onMounted(() => {
   justify-content: center;
   width: 28px;
   height: 28px;
-  background: #2c3e50;
+  background: var(--brand);
   color: #fff;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   font-size: 12px;
   font-weight: 600;
 }
 
-.container {
+/* 外层全宽滚动区：滚动条贴视口最右，页面整体不滚 */
+.content-scroll {
   flex: 1;
-  max-width: 500px;
-  margin: 0 auto;
-  padding: var(--container-pad);
-  position: relative;
-  /* 内容超出视口时仅此处滚动，页面整体不滚 */
+  min-width: 0;
   overflow-y: auto;
   min-height: 0;
   overscroll-behavior: contain;
 }
 
+/* 内层：仅负责居中卡片，不再滚动 */
+.container {
+  max-width: 500px;
+  margin: 0 auto;
+  padding: var(--container-pad);
+  position: relative;
+}
+
 .group-selector {
   display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 8px;
-  justify-content: center;
-  flex-wrap: wrap;
   margin-bottom: var(--block-gap);
+}
+
+/* 上排：词库横向滑动区，多出隐藏不换行 */
+.group-tabs {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
+  cursor: grab;
+  user-select: none;
+  scrollbar-width: none;
+}
+
+.group-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+/* 内层 max-content + auto 左右边距：少时居中，多时溢出可滑且左端不被剪裁 */
+.group-tabs-inner {
+  display: flex;
+  gap: 8px;
+  width: max-content;
+  margin: 0 auto;
+}
+
+.group-tabs button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* 下排：导入 / 导出 */
+.group-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
 }
 
 .group-selector button {
   padding: 8px 16px;
-  border: 2px solid #ddd;
-  border-radius: 8px;
-  background: #fff;
-  color: #666;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text-2);
   font-size: 14px;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .group-selector button.active {
-  background: #2c3e50;
-  border-color: #2c3e50;
+  background: var(--brand-grad);
+  border-color: transparent;
   color: #fff;
+  box-shadow: var(--shadow-md);
 }
 
 .group-selector button:hover {
-  border-color: #2c3e50;
+  border-color: var(--brand);
 }
 
 .group-selector .import-btn {
-  background: #4CAF50;
-  border-color: #4CAF50;
+  background: var(--success);
+  border-color: var(--success);
   color: #fff;
 }
 
 .group-selector .import-btn:hover {
-  background: #45a049;
-  border-color: #45a049;
+  background: #059669;
+  border-color: #059669;
 }
 
 .group-selector .export-wrapper {
@@ -1046,14 +1083,14 @@ onMounted(() => {
 }
 
 .group-selector .export-btn {
-  background: #2196F3;
-  border-color: #2196F3;
+  background: var(--info);
+  border-color: var(--info);
   color: #fff;
 }
 
 .group-selector .export-btn:hover {
-  background: #1976D2;
-  border-color: #1976D2;
+  background: #2563eb;
+  border-color: #2563eb;
 }
 
 .group-selector .export-menu {
@@ -1061,10 +1098,10 @@ onMounted(() => {
   top: calc(100% + 6px);
   right: 0;
   min-width: 140px;
-  background: #fff;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-lg);
   padding: 4px 0;
   z-index: 50;
 }
@@ -1077,13 +1114,13 @@ onMounted(() => {
   background: transparent;
   text-align: left;
   border-radius: 0;
-  color: #333;
+  color: var(--text);
   font-size: 13px;
   cursor: pointer;
 }
 
 .group-selector .export-menu button:hover {
-  background: #f0f4ff;
+  background: var(--brand-soft);
   border-color: transparent;
 }
 
@@ -1101,7 +1138,7 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   flex-shrink: 0;
 }
 
@@ -1109,15 +1146,15 @@ onMounted(() => {
   width: 56px;
   padding: 6px 4px;
   text-align: center;
-  border: 1px solid #ddd;
-  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
   font-size: 13px;
-  color: #2c3e50;
+  color: var(--text);
   outline: none;
 }
 
 .batch-size-input:focus {
-  border-color: #2c3e50;
+  border-color: var(--brand);
 }
 
 .batch-chips {
@@ -1140,10 +1177,10 @@ onMounted(() => {
 .batch-chips button {
   flex-shrink: 0;
   padding: 6px 14px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  background: #fff;
-  color: #666;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text-2);
   font-size: 13px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -1151,18 +1188,18 @@ onMounted(() => {
 }
 
 .batch-chips button:hover {
-  border-color: #2c3e50;
+  border-color: var(--brand);
 }
 
 .batch-chips button.active {
-  background: #2c3e50;
-  border-color: #2c3e50;
+  background: var(--brand);
+  border-color: var(--brand);
   color: #fff;
 }
 
 .import-status {
   text-align: center;
-  color: #4CAF50;
+  color: var(--success);
   font-size: 13px;
   margin: -4px 0 var(--block-gap);
 }
@@ -1189,7 +1226,7 @@ onMounted(() => {
 .word-title {
   text-align: center;
   font-size: var(--word-size);
-  color: #2c3e50;
+  color: var(--text);
   font-weight: 700;
   margin: 0;
 }
@@ -1198,7 +1235,7 @@ onMounted(() => {
   position: absolute;
   top: 0;
   right: 0;
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
   white-space: nowrap;
 }
@@ -1210,8 +1247,8 @@ onMounted(() => {
   gap: 12px;
   height: 56px;
   padding: 0 16px;
-  background: #fff;
-  border-bottom: 1px solid #e9ecef;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
   z-index: 50;
@@ -1220,7 +1257,7 @@ onMounted(() => {
 .nav-title {
   font-size: 16px;
   font-weight: 700;
-  color: #2c3e50;
+  color: var(--text);
 }
 
 .nav-tabs {
@@ -1231,22 +1268,22 @@ onMounted(() => {
 
 .nav-tabs button {
   padding: 8px 16px;
-  border: 2px solid transparent;
-  border-radius: 8px;
-  background: #fff;
-  color: #666;
+  border: 1.5px solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text-2);
   font-size: 14px;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .nav-tabs button:hover {
-  border-color: #ddd;
+  border-color: var(--border);
 }
 
 .nav-tabs button.active {
-  background: #2c3e50;
-  border-color: #2c3e50;
+  background: var(--brand-grad);
+  border-color: transparent;
   color: #fff;
 }
 
@@ -1260,10 +1297,10 @@ onMounted(() => {
 .mode-buttons button {
   width: var(--mode-btn);
   height: var(--mode-btn);
-  border: 2px solid #ddd;
-  border-radius: 8px;
-  background: #fff;
-  color: #666;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text-2);
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
@@ -1271,23 +1308,24 @@ onMounted(() => {
 }
 
 .mode-buttons button.active {
-  background: #2c3e50;
-  border-color: #2c3e50;
+  background: var(--brand-grad);
+  border-color: transparent;
   color: #fff;
+  box-shadow: var(--shadow-md);
 }
 
 .mode-buttons button:hover {
-  border-color: #2c3e50;
+  border-color: var(--brand);
 }
 
 .mode-buttons button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-  border-color: #ddd;
+  border-color: var(--border);
 }
 
 .mode-tip {
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
   text-align: center;
   margin: calc(var(--block-gap) * -0.6) 0 var(--block-gap);
@@ -1303,21 +1341,21 @@ onMounted(() => {
 
 .setting-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .auto-jump-setting .delay-select {
   padding: 8px 12px;
-  border: 2px solid #ddd;
-  border-radius: 8px;
-  background: #fff;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
   font-size: 14px;
   cursor: pointer;
   outline: none;
 }
 
 .auto-jump-setting .delay-select:focus {
-  border-color: #2c3e50;
+  border-color: var(--brand);
 }
 
 .nav-buttons {
@@ -1330,21 +1368,24 @@ onMounted(() => {
   flex: 1;
   padding: var(--nav-btn-pad) 20px;
   border: none;
-  border-radius: 8px;
-  background: #2c3e50;
+  border-radius: var(--r-md);
+  background: var(--brand-grad);
   color: #fff;
   font-size: 16px;
   cursor: pointer;
   transition: all 0.2s ease;
+  box-shadow: var(--shadow-sm);
 }
 
 .nav-buttons button:hover:not(:disabled) {
-  background: #34495e;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
 }
 
 .nav-buttons button:disabled {
-  background: #ccc;
+  background: #cbd5e1;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .empty-state {
@@ -1358,23 +1399,23 @@ onMounted(() => {
 }
 
 .empty-state h2 {
-  color: #2c3e50;
+  color: var(--text);
   font-size: 24px;
   margin-bottom: 12px;
 }
 
 .empty-state p {
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
   margin-bottom: 8px;
 }
 
 .empty-state .format-hint {
   font-size: 12px;
-  color: #999;
-  background: #f8f9fa;
+  color: var(--text-3);
+  background: var(--surface-2);
   padding: 8px 16px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   display: inline-block;
 }
 
@@ -1394,18 +1435,26 @@ onMounted(() => {
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: #2c3e50;
+  color: var(--brand);
   cursor: pointer;
   flex-shrink: 0;
   transition: background 0.2s ease, transform 0.1s ease;
 }
 
 .speak-btn:hover {
-  background: #f0f0f0;
+  background: var(--brand-soft);
 }
 
 .speak-btn:active {
   transform: scale(0.92);
+}
+
+/* 900px 左右高度（常见笔记本）：两行词库栏后略压缩卡片，尽量一屏看全 */
+@media (max-height: 900px) {
+  .main-layout {
+    --card-pad-y: 10px;
+    --card-gap: 6px;
+  }
 }
 
 /* 按视口高度分档压缩尺寸，保证一屏看全（写在最后以覆盖前面默认值） */
@@ -1467,6 +1516,21 @@ onMounted(() => {
   .quick-actions {
     display: flex;
     margin-bottom: var(--block-gap);
+  }
+
+  /* 词库栏：两行布局在手机端收紧，尽量一屏放下（基础规则的 column 布局仍生效） */
+  .group-selector {
+    gap: 4px;
+    margin-bottom: 3px;
+  }
+  .group-tabs-inner,
+  .group-actions {
+    gap: 5px;
+  }
+  .group-selector button {
+    padding: 5px 12px;
+    font-size: 12px;
+    min-width: 58px;
   }
 }
 </style>

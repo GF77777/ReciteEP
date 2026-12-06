@@ -246,7 +246,7 @@ onMounted(() => {
 <style scoped>
 .settings-page {
   min-height: calc(100vh - 56px);
-  background: #f5f5f5;
+  background: var(--bg);
   padding: 32px 20px;
 }
 
@@ -256,18 +256,21 @@ onMounted(() => {
 }
 
 .settings-section {
-  background: #fff;
-  border-radius: 12px;
+  background: var(--surface);
+  border-radius: var(--r-lg);
   padding: 20px 24px;
   margin-bottom: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
 }
 
 .section-title {
   font-size: 16px;
-  color: #2c3e50;
+  color: var(--text);
   font-weight: 600;
   margin: 0 0 16px;
+  padding-left: 10px;
+  border-left: 3px solid var(--brand);
 }
 
 .setting-row {
@@ -287,13 +290,13 @@ onMounted(() => {
 
 .setting-label {
   font-size: 15px;
-  color: #333;
+  color: var(--text);
   font-weight: 500;
 }
 
 .setting-desc {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 语速滑块 */
@@ -312,7 +315,7 @@ onMounted(() => {
 
 .rate-slider {
   flex: 1;
-  accent-color: #4CAF50;
+  accent-color: var(--brand);
   cursor: pointer;
 }
 
@@ -320,7 +323,7 @@ onMounted(() => {
   min-width: 42px;
   text-align: right;
   font-size: 13px;
-  color: #2c3e50;
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -333,23 +336,24 @@ onMounted(() => {
 
 .accent-toggle button {
   padding: 8px 16px;
-  border: 2px solid #ddd;
-  border-radius: 8px;
-  background: #fff;
-  color: #666;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text-2);
   font-size: 14px;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .accent-toggle button:hover {
-  border-color: #2c3e50;
+  border-color: var(--brand);
 }
 
 .accent-toggle button.active {
-  background: #2c3e50;
-  border-color: #2c3e50;
+  background: var(--brand-grad);
+  border-color: transparent;
   color: #fff;
+  box-shadow: var(--shadow-sm);
 }
 
 /* iOS 风格开关 */
@@ -372,7 +376,7 @@ onMounted(() => {
   position: absolute;
   cursor: pointer;
   inset: 0;
-  background: #ddd;
+  background: var(--border);
   transition: 0.2s;
   border-radius: 28px;
 }
@@ -391,7 +395,7 @@ onMounted(() => {
 }
 
 .switch input:checked + .slider {
-  background: #4CAF50;
+  background: var(--brand-grad);
 }
 
 .switch input:checked + .slider::before {
@@ -400,7 +404,7 @@ onMounted(() => {
 
 /* 背景图区块 */
 .bg-block {
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--border);
   padding-top: 16px;
   margin-top: 16px;
 }
@@ -418,46 +422,49 @@ onMounted(() => {
 .primary-btn {
   padding: 10px 20px;
   border: none;
-  border-radius: 8px;
-  background: #2c3e50;
+  border-radius: var(--r-md);
+  background: var(--brand-grad);
   color: #fff;
   font-size: 14px;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: all 0.2s;
+  box-shadow: var(--shadow-sm);
 }
 
 .primary-btn:hover:not(:disabled) {
-  background: #34495e;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
 }
 
 .primary-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .ghost-btn {
   padding: 10px 20px;
-  border: 2px solid #e0e0e0;
-  border-radius: 8px;
-  background: #fff;
-  color: #666;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text-2);
   font-size: 14px;
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .ghost-btn:hover {
-  border-color: #c0392b;
-  color: #c0392b;
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
 .bg-preview {
   margin-top: 8px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   overflow: hidden;
   max-width: 100%;
   max-height: 200px;
-  background: #eee;
+  background: var(--border);
 }
 
 .bg-preview img {
@@ -470,7 +477,7 @@ onMounted(() => {
 .bg-message {
   margin-top: 8px;
   font-size: 12px;
-  color: #4CAF50;
+  color: var(--success);
 }
 
 .bg-message:empty {
@@ -489,13 +496,13 @@ onMounted(() => {
 
 .prompt-details {
   margin-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--border);
   padding-top: 12px;
 }
 
 .prompt-details summary {
   font-size: 13px;
-  color: #667eea;
+  color: var(--brand);
   cursor: pointer;
   user-select: none;
 }
@@ -503,12 +510,12 @@ onMounted(() => {
 .prompt-preview {
   margin: 10px 0 0;
   padding: 12px;
-  background: #f8f9fa;
-  border: 1px solid #eee;
-  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
   font-size: 12px;
   line-height: 1.6;
-  color: #555;
+  color: var(--text-2);
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 320px;
