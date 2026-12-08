@@ -5,6 +5,7 @@ import WordDetailPage from './components/WordDetailPage.vue'
 import FlashReview from './components/FlashReview.vue'
 import SettingsPage from './components/SettingsPage.vue'
 import StoryPanel from './components/StoryPanel.vue'
+import FavoritesPanel from './components/FavoritesPanel.vue'
 import { speak, isSpeechSupported, preloadVoices } from './utils/speech'
 import { fetchWordInfo, pickPhonetic } from './utils/dictionary'
 import { normalizeDeck } from './utils/normalize'
@@ -18,7 +19,8 @@ import {
   loadBatchSizes, saveBatchSizes,
   loadSidebarWidth, saveSidebarWidth,
   loadSpeechAccent,
-  loadStory, saveStory
+  loadStory, saveStory,
+  loadFavorites, saveFavorites
 } from './utils/storage'
 import vocabulary from './data/vocabulary.json'
 
@@ -92,6 +94,22 @@ const modeTips = {
 
 const currentWord = computed(() => words.value[currentIndex.value] || {})
 const currentGroup = computed(() => groups.value.find(g => g.id === currentGroupId.value))
+
+// 快闪复习的词来源与模式
+const flashReviewWords = computed(() => {
+  if (flashScope.value === 'deck') return deckWords.value
+  if (flashScope.value === 'favorites') return favorites.value
+  return words.value
+})
+const flashCountdown = computed(() => flashScope.value === 'batch')
+const flashTitle = computed(() => {
+  if (flashScope.value === 'deck') return '⚡ 全词库快闪复习'
+  if (flashScope.value === 'favorites') return '⚡ 记不住的词快闪'
+  return '⚡ 5分钟快闪复习'
+})
+const isCurrentFavorite = computed(() =>
+  favorites.value.some(w => w.word.toLowerCase() === (currentWord.value.word || '').toLowerCase())
+)
 const fileInput = ref(null)
 const autoJumpDelay = ref(1)
 const isFlashReview = ref(false)
@@ -100,6 +118,9 @@ const speechSupported = isSpeechSupported()
 const view = ref('study')               // 'study' | 'settings'
 const showStoryInStudy = ref(false)      // 主区是卡片还是故事流
 const showWordDetail = ref(false)        // 主区是否显示单词详细页
+const flashScope = ref('batch')          // 'batch' 当前组 | 'deck' 全词库 | 'favorites' 收藏夹
+const showFavorites = ref(false)         // 主区是否显示收藏夹
+const favorites = ref(loadFavorites())   // 全局「记不住的词库」
 const autoSpeak = ref(loadAutoSpeak())
 const flashAutoSpeak = ref(loadFlashAutoSpeak())
 const flashBg = ref(loadFlashBg())
@@ -359,15 +380,53 @@ const setMode = (mode) => {
   currentMode.value = mode
 }
 
-const startFlashReview = () => {
+const startFlashReview = (scope = 'batch') => {
+  const list = scope === 'deck' ? deckWords.value : scope === 'favorites' ? favorites.value : words.value
+  if (!list || list.length === 0) {
+    showStatus(scope === 'favorites' ? '还没有收藏单词' : '当前没有可复习的单词')
+    return
+  }
   showWordDetail.value = false
+  showFavorites.value = false
+  flashScope.value = scope
   isFlashReview.value = true
+}
+
+// 切换收藏状态（记不住的词库）
+const toggleFavorite = (word) => {
+  if (!word || !word.word) return
+  const key = word.word.toLowerCase()
+  const exists = favorites.value.some(w => w.word.toLowerCase() === key)
+  if (exists) {
+    favorites.value = favorites.value.filter(w => w.word.toLowerCase() !== key)
+    showStatus('已从记不住的词库移除')
+  } else {
+    favorites.value = [...favorites.value, { ...word, deckName: currentGroup.value?.name || '' }]
+    showStatus('已加入记不住的词库')
+  }
+  saveFavorites(favorites.value)
+}
+
+const removeFavorite = (word) => {
+  if (!word || !word.word) return
+  const key = word.word.toLowerCase()
+  favorites.value = favorites.value.filter(w => w.word.toLowerCase() !== key)
+  saveFavorites(favorites.value)
+}
+
+// 打开收藏夹面板
+const openFavorites = () => {
+  showWordDetail.value = false
+  showFavorites.value = true
 }
 
 // 打开故事集时收起详细页
 const toggleStory = () => {
   showStoryInStudy.value = !showStoryInStudy.value
-  if (showStoryInStudy.value) showWordDetail.value = false
+  if (showStoryInStudy.value) {
+    showWordDetail.value = false
+    showFavorites.value = false
+  }
 }
 
 const exitFlashReview = () => {
@@ -490,8 +549,18 @@ onMounted(() => {
         </button>
       </div>
       <div class="action-item">
-        <button class="flash-btn" @click="startFlashReview" v-if="words.length > 0">
+        <button class="flash-btn" @click="startFlashReview('batch')" v-if="words.length > 0">
           ⚡ 5分钟快闪复习
+        </button>
+      </div>
+      <div class="action-item">
+        <button class="flash-btn" @click="startFlashReview('deck')" v-if="deckWords.length > 0">
+          📚 全词库快闪复习
+        </button>
+      </div>
+      <div class="action-item">
+        <button class="fav-panel-btn" :class="{ active: showFavorites }" @click="openFavorites">
+          ⭐ 记不住的词库（{{ favorites.length }}）
         </button>
       </div>
       <div class="action-item">
@@ -568,6 +637,16 @@ onMounted(() => {
         @answer="handleAnswer"
         @set-mode="setMode"
         @set-auto-jump-delay="autoJumpDelay = $event"
+        :is-favorite="isCurrentFavorite"
+        @toggle-favorite="toggleFavorite(currentWord)"
+      />
+      <!-- 收藏夹：覆盖主区 -->
+      <FavoritesPanel
+        v-else-if="showFavorites"
+        :favorites="favorites"
+        @close="showFavorites = false"
+        @remove="removeFavorite"
+        @launch-flash="startFlashReview('favorites')"
       />
       <!-- 故事模式：覆盖主区（但保留词库切换栏） -->
       <StoryPanel
@@ -615,7 +694,9 @@ onMounted(() => {
       <!-- 手机端快捷操作行 -->
       <div class="quick-actions" v-if="words.length > 0">
         <button class="shuffle-btn" v-if="words.length > 1" @click="shuffleWords">🔀 打乱</button>
-        <button class="flash-btn" @click="startFlashReview">⚡ 快闪</button>
+        <button class="flash-btn" @click="startFlashReview('batch')">⚡ 快闪</button>
+        <button class="flash-btn" @click="startFlashReview('deck')">📚 全库快闪</button>
+        <button class="fav-panel-btn" :class="{ active: showFavorites }" @click="openFavorites">⭐ 记不住（{{ favorites.length }}）</button>
         <button class="delete-btn" v-if="currentGroupId !== 'sample'" @click="deleteCurrentGroup">🗑 删除</button>
       </div>
 
@@ -637,6 +718,14 @@ onMounted(() => {
                 <path d="M18.5 5.5a9 9 0 0 1 0 13" />
               </svg>
             </button>
+            <button
+              class="fav-btn"
+              :class="{ active: isCurrentFavorite }"
+              @click="toggleFavorite(currentWord)"
+              :title="isCurrentFavorite ? '取消收藏' : '加入记不住的词库'"
+              :aria-label="isCurrentFavorite ? '取消收藏' : '加入记不住的词库'"
+              v-if="currentWord.word"
+            >{{ isCurrentFavorite ? '⭐' : '☆' }}</button>
           </div>
           <div class="counter">第{{ currentBatchIndex + 1 }}组 · {{ currentIndex + 1 }} / {{ words.length }}</div>
         </div>
@@ -699,9 +788,11 @@ onMounted(() => {
   <!-- 快闪复习弹层（在两页之外） -->
   <FlashReview
     v-if="isFlashReview"
-    :words="words"
+    :words="flashReviewWords"
     :flash-auto-speak="flashAutoSpeak"
     :flash-bg="flashBg"
+    :countdown="flashCountdown"
+    :title="flashTitle"
     @exit="exitFlashReview"
   />
 </template>
@@ -1241,10 +1332,11 @@ onMounted(() => {
   display: none;
   gap: 8px;
   margin-bottom: 0;
+  flex-wrap: wrap;
 }
 
 .quick-actions button {
-  flex: 1;
+  flex: 1 1 calc(50% - 8px);
   width: auto;
   padding: 10px 8px;
   font-size: 13px;
@@ -1496,6 +1588,63 @@ onMounted(() => {
 
 .speak-btn:active {
   transform: scale(0.92);
+}
+
+/* 主页面收藏按钮 */
+.fav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 20px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.1s ease;
+}
+
+.fav-btn:hover {
+  background: var(--brand-soft);
+}
+
+.fav-btn.active {
+  color: #f59e0b;
+}
+
+.fav-btn:active {
+  transform: scale(0.92);
+}
+
+/* 侧栏「记不住的词库」按钮 */
+.fav-panel-btn {
+  width: 100%;
+  padding: 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  color: var(--text-2);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.fav-panel-btn:hover {
+  border-color: #f59e0b;
+  color: #f59e0b;
+}
+
+.fav-panel-btn.active {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.1);
+  color: #b45309;
 }
 
 /* 900px 左右高度（常见笔记本）：两行词库栏后略压缩卡片，尽量一屏看全 */

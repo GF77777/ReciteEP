@@ -7,7 +7,9 @@ import { loadSpeechAccent } from '../utils/storage'
 const props = defineProps({
   words: { type: Array, default: () => [] },
   flashAutoSpeak: { type: Boolean, default: false },
-  flashBg: { type: String, default: '' }
+  flashBg: { type: String, default: '' },
+  countdown: { type: Boolean, default: true }, // true=5分钟倒计时；false=不限时秒表
+  title: { type: String, default: '⚡ 5分钟快闪复习' }
 })
 
 const emit = defineEmits(['exit'])
@@ -20,6 +22,8 @@ const isRevealed = ref(false)
 const timeLeft = ref(REVIEW_TIME)
 const reviewedCount = ref(0)
 const timer = ref(null)
+const elapsedSeconds = ref(0)   // 本次复习用时（秒），秒表模式与倒计时模式都统计
+const stopwatch = ref(null)
 const isFinished = ref(false)
 const skippedWords = ref([])
 const currentRound = ref(1)
@@ -54,6 +58,20 @@ const timeDisplay = computed(() => {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
 })
 
+// 秒表显示 mm:ss
+const elapsedDisplay = computed(() => {
+  const minutes = Math.floor(elapsedSeconds.value / 60)
+  const seconds = elapsedSeconds.value % 60
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+})
+
+// 完成页「本次用时」文案
+const elapsedText = computed(() => {
+  const minutes = Math.floor(elapsedSeconds.value / 60)
+  const seconds = elapsedSeconds.value % 60
+  return minutes > 0 ? `${minutes}分${seconds}秒` : `${seconds}秒`
+})
+
 const remainingDisplay = computed(() => {
   if (currentRound.value > 1) {
     const remaining = skippedWords.value.length - currentIndex.value - 1
@@ -64,6 +82,7 @@ const remainingDisplay = computed(() => {
 })
 
 const startTimer = () => {
+  if (!props.countdown) return
   timer.value = setInterval(() => {
     timeLeft.value--
     if (timeLeft.value <= 0) {
@@ -72,10 +91,20 @@ const startTimer = () => {
   }, 1000)
 }
 
+const startStopwatch = () => {
+  stopwatch.value = setInterval(() => {
+    elapsedSeconds.value++
+  }, 1000)
+}
+
 const stopTimer = () => {
   if (timer.value) {
     clearInterval(timer.value)
     timer.value = null
+  }
+  if (stopwatch.value) {
+    clearInterval(stopwatch.value)
+    stopwatch.value = null
   }
 }
 
@@ -175,6 +204,7 @@ const exit = () => {
 onMounted(() => {
   shuffledWords.value = shuffleArray(props.words)
   startTimer()
+  startStopwatch()
   preloadVoices()
 })
 
@@ -186,7 +216,7 @@ onUnmounted(() => {
 <template>
   <div class="flash-review" :style="flashBg ? { backgroundImage: `url(${flashBg})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}">
     <div class="flash-header">
-      <h2>⚡ 5分钟快闪复习</h2>
+      <h2>{{ title }}</h2>
       <div class="flash-progress">
         <span class="progress-text">{{ progress }}</span>
         <span class="remaining-text">{{ remainingDisplay }}</span>
@@ -232,6 +262,10 @@ onUnmounted(() => {
           <span class="stat-value round">{{ currentRound }}</span>
           <span class="stat-label">复习轮数</span>
         </div>
+        <div class="stat-item">
+          <span class="stat-value" style="font-size: clamp(20px, 4vh, 32px)">{{ elapsedText }}</span>
+          <span class="stat-label">本次用时</span>
+        </div>
       </div>
 
       <div class="unlearned-section" v-if="skippedWords.length > 0">
@@ -249,7 +283,7 @@ onUnmounted(() => {
     <div class="flash-footer">
       <div class="timer-display">
         <span class="timer-icon">⏱️</span>
-        <span class="timer-value">{{ timeDisplay }}</span>
+        <span class="timer-value">{{ countdown ? timeDisplay : `已用 ${elapsedDisplay}` }}</span>
       </div>
       <div class="action-buttons" v-if="!isFinished">
         <button class="btn-next" @click="next">认识 ✓</button>

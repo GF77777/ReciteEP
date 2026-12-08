@@ -12,10 +12,11 @@ const props = defineProps({
   autoJumpDelay: { type: Number, default: 1 },
   counter: { type: String, default: '' },
   hasPrev: { type: Boolean, default: false },
-  hasNext: { type: Boolean, default: false }
+  hasNext: { type: Boolean, default: false },
+  isFavorite: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['close', 'prev', 'next', 'speak', 'answer', 'set-mode', 'set-auto-jump-delay'])
+const emit = defineEmits(['close', 'prev', 'next', 'speak', 'answer', 'set-mode', 'set-auto-jump-delay', 'toggle-favorite'])
 </script>
 
 <template>
@@ -32,6 +33,13 @@ const emit = defineEmits(['close', 'prev', 'next', 'speak', 'answer', 'set-mode'
             <path d="M18.5 5.5a9 9 0 0 1 0 13" />
           </svg>
         </button>
+        <button
+          class="fav-btn"
+          :class="{ active: isFavorite }"
+          @click="emit('toggle-favorite')"
+          :title="isFavorite ? '取消收藏' : '加入记不住的词库'"
+          :aria-label="isFavorite ? '取消收藏' : '加入记不住的词库'"
+        >{{ isFavorite ? '⭐' : '☆' }}</button>
       </div>
       <div class="detail-counter">{{ counter }}</div>
     </div>
@@ -169,6 +177,35 @@ const emit = defineEmits(['close', 'prev', 'next', 'speak', 'answer', 'set-mode'
 }
 
 .speak-btn:active {
+  transform: scale(0.92);
+}
+
+/* 收藏按钮 */
+.fav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 20px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s ease, transform 0.1s ease, color 0.2s ease;
+}
+
+.fav-btn:hover {
+  background: var(--brand-soft);
+}
+
+.fav-btn.active {
+  color: #f59e0b;
+}
+
+.fav-btn:active {
   transform: scale(0.92);
 }
 

@@ -2,6 +2,7 @@
 
 const DECKS_KEY = 'reciteep:decks:v1'
 const LAST_DECK_KEY = 'reciteep:lastDeckId'
+const FAVORITES_KEY = 'reciteep:favorites:v1'
 const AUTO_SPEAK_KEY = 'reciteep:autoSpeak:v1'
 const FLASH_AUTO_SPEAK_KEY = 'reciteep:flashAutoSpeak:v1'
 const FLASH_BG_KEY = 'reciteep:flashBg:v1'
@@ -182,6 +183,22 @@ export const deleteStory = (deckId) => {
     const all = loadAllStories()
     delete all[deckId]
     localStorage.setItem(STORIES_KEY, JSON.stringify(all))
+    return true
+  } catch {
+    return false
+  }
+}
+
+// 「记不住的词库」：全局收藏夹，按单词文本去重
+export const loadFavorites = () => {
+  const list = read(FAVORITES_KEY, [])
+  if (!Array.isArray(list)) return []
+  return list.filter(w => w && typeof w.word === 'string' && w.word)
+}
+
+export const saveFavorites = (list) => {
+  try {
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify(Array.isArray(list) ? list : []))
     return true
   } catch {
     return false
