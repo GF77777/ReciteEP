@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import VocabCard from './components/VocabCard.vue'
+import WordDetailPage from './components/WordDetailPage.vue'
 import FlashReview from './components/FlashReview.vue'
 import SettingsPage from './components/SettingsPage.vue'
 import StoryPanel from './components/StoryPanel.vue'
@@ -98,6 +99,7 @@ const isSidebarOpen = ref(false)
 const speechSupported = isSpeechSupported()
 const view = ref('study')               // 'study' | 'settings'
 const showStoryInStudy = ref(false)      // 主区是卡片还是故事流
+const showWordDetail = ref(false)        // 主区是否显示单词详细页
 const autoSpeak = ref(loadAutoSpeak())
 const flashAutoSpeak = ref(loadFlashAutoSpeak())
 const flashBg = ref(loadFlashBg())
@@ -199,6 +201,7 @@ const selectGroup = (groupId) => {
   deckWords.value = group.data.words
   currentBatchIndex.value = 0
   currentIndex.value = 0
+  showWordDetail.value = false
 
   // 没有例句的词库不能停留在填空类模式
   if (!hasExamples.value && (currentMode.value === 3 || currentMode.value === 4)) {
@@ -212,6 +215,7 @@ const selectBatch = (index) => {
   if (index < 0 || index >= batchCount.value) return
   currentBatchIndex.value = index
   currentIndex.value = 0
+  showWordDetail.value = false
 }
 
 // 修改当前词库的每组单词数
@@ -356,7 +360,14 @@ const setMode = (mode) => {
 }
 
 const startFlashReview = () => {
+  showWordDetail.value = false
   isFlashReview.value = true
+}
+
+// 打开故事集时收起详细页
+const toggleStory = () => {
+  showStoryInStudy.value = !showStoryInStudy.value
+  if (showStoryInStudy.value) showWordDetail.value = false
 }
 
 const exitFlashReview = () => {
@@ -484,7 +495,7 @@ onMounted(() => {
         </button>
       </div>
       <div class="action-item">
-        <button class="story-btn" :class="{ active: showStoryInStudy }" @click="showStoryInStudy = !showStoryInStudy" v-if="deckWords.length > 0">
+        <button class="story-btn" :class="{ active: showStoryInStudy }" @click="toggleStory" v-if="deckWords.length > 0">
           📚 故事集
         </button>
       </div>
@@ -537,9 +548,30 @@ onMounted(() => {
         </div>
       </div>
 
+      <!-- 单词详细页：替代主区内容（保留词库切换栏） -->
+      <WordDetailPage
+        v-if="showWordDetail && words.length > 0 && !showStoryInStudy"
+        :word="currentWord"
+        :phonetic="displayPhonetic"
+        :phonetic-loading="phoneticLoading"
+        :mode="currentMode"
+        :mode-tips="modeTips"
+        :has-examples="hasExamples"
+        :auto-jump-delay="autoJumpDelay"
+        :counter="`第${currentBatchIndex + 1}组 · ${currentIndex + 1} / ${words.length}`"
+        :has-prev="currentIndex > 0"
+        :has-next="currentIndex < words.length - 1"
+        @close="showWordDetail = false"
+        @prev="goPrev"
+        @next="goNext"
+        @speak="pronounceCurrent"
+        @answer="handleAnswer"
+        @set-mode="setMode"
+        @set-auto-jump-delay="autoJumpDelay = $event"
+      />
       <!-- 故事模式：覆盖主区（但保留词库切换栏） -->
       <StoryPanel
-        v-if="showStoryInStudy && deckWords.length > 0"
+        v-else-if="showStoryInStudy && deckWords.length > 0"
         :deck-id="currentGroupId"
         :deck-name="currentGroup?.name || ''"
         :deck-words="deckWords"
@@ -597,7 +629,7 @@ onMounted(() => {
       <template v-else>
         <div class="header">
           <div class="word-line">
-            <h1 class="word-title">{{ currentWord.word }}</h1>
+            <h1 class="word-title clickable" title="点击查看详细页" @click="showWordDetail = true">{{ currentWord.word }}</h1>
             <button class="speak-btn" @click="pronounceCurrent" title="播放发音" aria-label="播放发音">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M11 5 6 9H3v6h3l5 4V5z" />
@@ -608,7 +640,9 @@ onMounted(() => {
           </div>
           <div class="counter">第{{ currentBatchIndex + 1 }}组 · {{ currentIndex + 1 }} / {{ words.length }}</div>
         </div>
+        <p class="detail-hint">点击单词查看详细页</p>
 
+        <!-- 主页面三要素：音标 / 核心义 / 线索（默认展开） -->
         <VocabCard
           v-if="displayPhonetic || phoneticLoading"
           label="音标"
@@ -616,10 +650,8 @@ onMounted(() => {
           :default-visible="true"
           :mode-key="currentMode"
         />
-        <VocabCard v-if="currentWord.core" label="核心义" :content="currentWord.core" :default-visible="currentMode === 0" :mode-key="currentMode" />
-        <VocabCard v-if="currentWord.usage" label="用法 / 考点" :content="currentWord.usage" :default-visible="currentMode === 0" :mode-key="currentMode" />
-        <VocabCard v-if="currentWord.clue" label="线索" :content="currentWord.clue" :default-visible="currentMode === 0" :mode-key="currentMode" />
-        <VocabCard v-if="currentWord.example" label="例句" :example="currentWord.example" :default-visible="true" :mode-key="currentMode" :cloze-word="currentWord.word" :is-cloze-mode="currentMode === 4" :is-quiz-mode="currentMode === 3" :auto-jump-delay="autoJumpDelay" @answer="handleAnswer" />
+        <VocabCard v-if="currentWord.core" label="核心义" :content="currentWord.core" :default-visible="true" :mode-key="currentMode" />
+        <VocabCard v-if="currentWord.clue" label="线索" :content="currentWord.clue" :default-visible="true" :mode-key="currentMode" />
 
     <div class="mode-buttons">
       <button
@@ -1229,6 +1261,23 @@ onMounted(() => {
   color: var(--text);
   font-weight: 700;
   margin: 0;
+}
+
+/* 点击单词进入详细页 */
+.word-title.clickable {
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.word-title.clickable:hover {
+  color: var(--brand);
+}
+
+.detail-hint {
+  text-align: center;
+  color: var(--text-3);
+  font-size: 12px;
+  margin: calc(var(--block-gap) * -0.4) 0 var(--block-gap);
 }
 
 .counter {
