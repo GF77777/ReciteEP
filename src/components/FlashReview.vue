@@ -3,16 +3,18 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { speak, preloadVoices } from '../utils/speech'
 import { fetchWordInfo, getCachedWordInfo, pickPhonetic } from '../utils/dictionary'
 import { loadSpeechAccent } from '../utils/storage'
+import WordDetailPage from './WordDetailPage.vue'
 
 const props = defineProps({
   words: { type: Array, default: () => [] },
   flashAutoSpeak: { type: Boolean, default: false },
   flashBg: { type: String, default: '' },
   countdown: { type: Boolean, default: true }, // true=5分钟倒计时；false=不限时秒表
-  title: { type: String, default: '⚡ 5分钟快闪复习' }
+  title: { type: String, default: '⚡ 5分钟快闪复习' },
+  favorites: { type: Array, default: () => [] } // 记不住的词库，用于显示收藏状态
 })
 
-const emit = defineEmits(['exit'])
+const emit = defineEmits(['exit', 'toggle-favorite'])
 
 const REVIEW_TIME = 5 * 60
 
@@ -42,6 +44,13 @@ const currentWord = computed(() => {
     return skippedWords.value[currentIndex.value] || {}
   }
   return shuffledWords.value[currentIndex.value] || {}
+})
+
+// 当前单词是否已收藏
+const isCurrentFavorite = computed(() => {
+  const word = (currentWord.value.word || '').toLowerCase()
+  if (!word) return false
+  return props.favorites.some(w => (w.word || '').toLowerCase() === word)
 })
 
 const progress = computed(() => {
@@ -106,6 +115,30 @@ const stopTimer = () => {
     clearInterval(stopwatch.value)
     stopwatch.value = null
   }
+}
+
+// 详情页开关：打开时暂停计时，返回后恢复
+const detailOpen = ref(false)
+
+const pauseTimer = () => {
+  stopTimer()
+}
+
+const resumeTimer = () => {
+  if (isFinished.value) return
+  if (props.countdown) startTimer()
+  startStopwatch()
+}
+
+const openDetail = () => {
+  if (!currentWord.value.word) return
+  detailOpen.value = true
+  pauseTimer()
+}
+
+const closeDetail = () => {
+  detailOpen.value = false
+  resumeTimer()
 }
 
 const reveal = () => {
@@ -230,8 +263,9 @@ onUnmounted(() => {
 
     <div class="flash-content" v-if="!isFinished">
       <div class="word-display">
-        <h1 class="main-word">{{ currentWord.word }}</h1>
+        <h1 class="main-word clickable" @click="openDetail" title="点击查看详细页">{{ currentWord.word }}</h1>
         <p class="phonetic">{{ displayPhonetic || (phoneticLoading ? '音标加载中…' : '') }}</p>
+        <p class="detail-tip">点击单词查看详细页</p>
         <button class="speak-btn" @click="pronounce" title="播放发音" aria-label="播放发音">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M11 5 6 9H3v6h3l5 4V5z" />
@@ -239,6 +273,13 @@ onUnmounted(() => {
             <path d="M18.5 5.5a9 9 0 0 1 0 13" />
           </svg>
         </button>
+        <button
+          class="fav-btn"
+          :class="{ active: isCurrentFavorite }"
+          @click="emit('toggle-favorite', currentWord)"
+          :title="isCurrentFavorite ? '取消收藏' : '加入记不住的词库'"
+          :aria-label="isCurrentFavorite ? '取消收藏' : '加入记不住的词库'"
+        >{{ isCurrentFavorite ? '⭐' : '☆' }}</button>
       </div>
 
       <div class="reveal-card" @click="reveal" v-if="!isRevealed">
@@ -294,6 +335,21 @@ onUnmounted(() => {
       <div class="action-buttons" v-else>
         <button class="btn-exit big" @click="exit">返回主页</button>
       </div>
+    </div>
+
+    <!-- 只读单词详细页（覆盖快闪内容） -->
+    <div class="detail-screen" v-if="detailOpen">
+      <WordDetailPage
+        readonly
+        :word="currentWord"
+        :phonetic="displayPhonetic"
+        :phonetic-loading="phoneticLoading"
+        :is-favorite="isCurrentFavorite"
+        :counter="progress"
+        @close="closeDetail"
+        @speak="pronounce"
+        @toggle-favorite="emit('toggle-favorite', currentWord)"
+      />
     </div>
   </div>
 </template>
@@ -403,6 +459,21 @@ onUnmounted(() => {
   margin: 0 0 calc(var(--fw-gap) / 2) 0;
 }
 
+.main-word.clickable {
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.main-word.clickable:hover {
+  opacity: 0.85;
+}
+
+.detail-tip {
+  font-size: 12px;
+  opacity: 0.65;
+  margin: 6px 0 0;
+}
+
 .phonetic {
   font-size: var(--fw-phonetic);
   opacity: 0.9;
@@ -428,6 +499,36 @@ onUnmounted(() => {
 }
 
 .speak-btn:active {
+  transform: scale(0.95);
+}
+
+/* 收藏按钮（与发音按钮同风格） */
+.fav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: calc(var(--fw-gap) / 2);
+  margin-left: 8px;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.1s ease;
+}
+
+.fav-btn:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.fav-btn.active {
+  border-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.3);
+}
+
+.fav-btn:active {
   transform: scale(0.95);
 }
 
@@ -651,6 +752,29 @@ onUnmounted(() => {
 .btn-exit.big {
   padding: 16px 48px;
   font-size: 18px;
+}
+
+/* 只读详细页覆盖层：浅色背景，补齐详细页所需尺寸变量 */
+.detail-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: var(--bg);
+  color: var(--text);
+  overflow-y: auto;
+  padding: 20px;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  --word-size: 32px;
+  --block-gap: 10px;
+  --mode-btn: 40px;
+  --nav-btn-pad: 12px;
+}
+
+@media (max-height: 760px) {
+  .detail-screen {
+    --word-size: 28px;
+    --block-gap: 8px;
+  }
 }
 
 /* 高度分档：压缩字号与间距，保证底部按钮完整可见 */

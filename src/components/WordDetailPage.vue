@@ -13,7 +13,8 @@ const props = defineProps({
   counter: { type: String, default: '' },
   hasPrev: { type: Boolean, default: false },
   hasNext: { type: Boolean, default: false },
-  isFavorite: { type: Boolean, default: false }
+  isFavorite: { type: Boolean, default: false },
+  readonly: { type: Boolean, default: false } // 只读信息页：隐藏模式按钮与翻页
 })
 
 const emit = defineEmits(['close', 'prev', 'next', 'speak', 'answer', 'set-mode', 'set-auto-jump-delay', 'toggle-favorite'])
@@ -52,9 +53,9 @@ const emit = defineEmits(['close', 'prev', 'next', 'speak', 'answer', 'set-mode'
       :default-visible="true"
       :mode-key="mode"
     />
-    <VocabCard v-if="word.core" label="核心义" :content="word.core" :default-visible="mode === 0" :mode-key="mode" />
-    <VocabCard v-if="word.usage" label="用法 / 考点" :content="word.usage" :default-visible="mode === 0" :mode-key="mode" />
-    <VocabCard v-if="word.clue" label="线索" :content="word.clue" :default-visible="mode === 0" :mode-key="mode" />
+    <VocabCard v-if="word.core" label="核心义" :content="word.core" :default-visible="readonly || mode === 0" :mode-key="mode" />
+    <VocabCard v-if="word.usage" label="用法 / 考点" :content="word.usage" :default-visible="readonly || mode === 0" :mode-key="mode" />
+    <VocabCard v-if="word.clue" label="线索" :content="word.clue" :default-visible="readonly || mode === 0" :mode-key="mode" />
     <VocabCard
       v-if="word.example"
       label="例句"
@@ -62,44 +63,46 @@ const emit = defineEmits(['close', 'prev', 'next', 'speak', 'answer', 'set-mode'
       :default-visible="true"
       :mode-key="mode"
       :cloze-word="word.word"
-      :is-cloze-mode="mode === 4"
-      :is-quiz-mode="mode === 3"
+      :is-cloze-mode="!readonly && mode === 4"
+      :is-quiz-mode="!readonly && mode === 3"
       :auto-jump-delay="autoJumpDelay"
       @answer="emit('answer', $event)"
     />
 
-    <!-- 模式切换 -->
-    <div class="mode-buttons">
-      <button
-        v-for="n in [0, 4, 3]"
-        :key="n"
-        :class="{ active: mode === n }"
-        :title="n !== 0 && !hasExamples ? '当前词库没有例句' : modeTips[n]"
-        :aria-label="n !== 0 && !hasExamples ? '当前词库没有例句' : modeTips[n]"
-        :disabled="n !== 0 && !hasExamples"
-        @click="emit('set-mode', n)"
-      >
-        {{ n }}
-      </button>
-    </div>
-    <p class="mode-tip">{{ modeTips[mode] }}</p>
+    <!-- 模式切换（只读模式隐藏） -->
+    <template v-if="!readonly">
+      <div class="mode-buttons">
+        <button
+          v-for="n in [0, 4, 3]"
+          :key="n"
+          :class="{ active: mode === n }"
+          :title="n !== 0 && !hasExamples ? '当前词库没有例句' : modeTips[n]"
+          :aria-label="n !== 0 && !hasExamples ? '当前词库没有例句' : modeTips[n]"
+          :disabled="n !== 0 && !hasExamples"
+          @click="emit('set-mode', n)"
+        >
+          {{ n }}
+        </button>
+      </div>
+      <p class="mode-tip">{{ modeTips[mode] }}</p>
 
-    <div class="auto-jump-setting" v-if="mode === 3">
-      <span class="setting-label">自动跳转：</span>
-      <select class="delay-select" :value="autoJumpDelay" @change="emit('set-auto-jump-delay', Number($event.target.value))">
-        <option :value="0">关闭</option>
-        <option :value="1">1秒</option>
-        <option :value="2">2秒</option>
-        <option :value="3">3秒</option>
-        <option :value="5">5秒</option>
-      </select>
-    </div>
+      <div class="auto-jump-setting" v-if="mode === 3">
+        <span class="setting-label">自动跳转：</span>
+        <select class="delay-select" :value="autoJumpDelay" @change="emit('set-auto-jump-delay', Number($event.target.value))">
+          <option :value="0">关闭</option>
+          <option :value="1">1秒</option>
+          <option :value="2">2秒</option>
+          <option :value="3">3秒</option>
+          <option :value="5">5秒</option>
+        </select>
+      </div>
 
-    <!-- 翻页 -->
-    <div class="nav-buttons">
-      <button @click="emit('prev')" :disabled="!hasPrev">上一个</button>
-      <button @click="emit('next')" :disabled="!hasNext">下一个</button>
-    </div>
+      <!-- 翻页 -->
+      <div class="nav-buttons">
+        <button @click="emit('prev')" :disabled="!hasPrev">上一个</button>
+        <button @click="emit('next')" :disabled="!hasNext">下一个</button>
+      </div>
+    </template>
   </div>
 </template>
 

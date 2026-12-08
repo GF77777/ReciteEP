@@ -793,6 +793,8 @@ onMounted(() => {
     :flash-bg="flashBg"
     :countdown="flashCountdown"
     :title="flashTitle"
+    :favorites="favorites"
+    @toggle-favorite="toggleFavorite"
     @exit="exitFlashReview"
   />
 </template>
